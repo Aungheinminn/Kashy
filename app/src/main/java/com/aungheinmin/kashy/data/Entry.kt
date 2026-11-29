@@ -16,6 +16,4 @@ data class Entry(
     val note: String,
     val timestamp: Long,
     @ColumnInfo(defaultValue = "1") val walletId: Long,
-    /** A [com.aungheinmin.kashy.data.Category] key, or null when the user skipped it. */
-    val category: String? = null,
 )

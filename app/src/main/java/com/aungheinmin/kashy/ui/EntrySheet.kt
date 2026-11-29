@@ -4,18 +4,12 @@ import android.text.InputType
 import android.view.inputmethod.EditorInfo
 import androidx.compose.ui.res.stringResource
 import com.aungheinmin.kashy.R
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
@@ -33,18 +27,14 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.aungheinmin.kashy.data.Category
 import com.aungheinmin.kashy.data.Currency
 import com.aungheinmin.kashy.data.Entry
 import com.aungheinmin.kashy.data.EntryType
@@ -60,13 +50,12 @@ fun EntrySheet(
     initial: Entry?,
     currency: Currency,
     onDismiss: () -> Unit,
-    onSave: (type: EntryType, amount: Long, note: String, category: String?, timestamp: Long) -> Unit,
+    onSave: (type: EntryType, amount: Long, note: String, timestamp: Long) -> Unit,
     onDelete: (() -> Unit)?,
 ) {
     var type by rememberSaveable { mutableStateOf(initial?.type ?: EntryType.OUT) }
     var amountText by rememberSaveable { mutableStateOf(initial?.let { minorToInput(it.amount, currency) } ?: "") }
     var note by rememberSaveable { mutableStateOf(initial?.note ?: "") }
-    var category by rememberSaveable { mutableStateOf(initial?.category) }
     var timestamp by rememberSaveable { mutableLongStateOf(initial?.timestamp ?: System.currentTimeMillis()) }
     var pickingDate by rememberSaveable { mutableStateOf(false) }
     val amount = parseAmount(amountText, currency)
@@ -93,7 +82,6 @@ fun EntrySheet(
                 selected = type,
                 label = { if (it == EntryType.IN) cashIn else cashOut },
                 onSelect = {
-                    if (it != type) category = null
                     type = it
                     if (amountFocused) amountField.showKeyboard()
                 },
@@ -119,8 +107,6 @@ fun EntrySheet(
                 onFocusChange = { amountFocused = it },
                 modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
             )
-            SectionLabel(stringResource(R.string.category_optional))
-            CategoryGrid(type = type, selected = category, onSelect = { key -> category = if (category == key) null else key })
             NativeTextField(
                 value = note,
                 onValueChange = { note = it },
@@ -145,7 +131,7 @@ fun EntrySheet(
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp).clickable { pickingDate = true },
             )
             Button(
-                onClick = { amount?.let { onSave(type, it, note.trim(), category, timestamp) } },
+                onClick = { amount?.let { onSave(type, it, note.trim(), timestamp) } },
                 enabled = amount != null,
                 modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
             ) { Text(stringResource(R.string.save)) }
@@ -183,49 +169,3 @@ fun EntrySheet(
     }
 }
 
-@Composable
-private fun CategoryGrid(type: EntryType, selected: String?, onSelect: (String?) -> Unit) {
-    val primary = MaterialTheme.colorScheme.primary
-    val tiles: List<Category?> = listOf(null) + Category.forType(type)
-    val rows = tiles.chunked(4)
-    // Keep the grid the same height for both types so switching Cash in/out doesn't resize the sheet under the keyboard.
-    val maxRows = EntryType.entries.maxOf { (Category.forType(it).size + 1 + 3) / 4 }
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        rows.forEach { row ->
-            Row(Modifier.fillMaxWidth()) {
-                row.forEach { cat ->
-                    val isSelected = selected == cat?.name
-                    Column(
-                        Modifier
-                            .weight(1f)
-                            .focusProperties { canFocus = false }
-                            .clickable { onSelect(cat?.name) }
-                            .padding(vertical = 4.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        EntryIcon(
-                            type,
-                            cat,
-                            size = 42.dp,
-                            modifier = if (isSelected) Modifier.border(2.dp, primary, CircleShape).padding(3.dp) else Modifier.padding(3.dp),
-                        )
-                        Text(
-                            stringResource(cat?.label ?: R.string.none),
-                            style = MaterialTheme.typography.labelSmall,
-                            textAlign = TextAlign.Center,
-                            maxLines = 1,
-                            color = if (isSelected) primary else MaterialTheme.colorScheme.onSurface,
-                        )
-                    }
-                }
-                repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
-            }
-        }
-        repeat(maxRows - rows.size) {
-            Column(Modifier.padding(vertical = 4.dp)) {
-                Spacer(Modifier.height(48.dp))
-                Text(" ", style = MaterialTheme.typography.labelSmall)
-            }
-        }
-    }
-}

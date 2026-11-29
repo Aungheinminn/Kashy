@@ -13,8 +13,6 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -39,18 +37,13 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.filled.FilterList
-import androidx.compose.material3.Badge
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.InputChip
-import androidx.compose.material3.InputChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
@@ -60,13 +53,13 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -78,7 +71,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.aungheinmin.kashy.data.Category
 import com.aungheinmin.kashy.data.CombinedTotal
 import com.aungheinmin.kashy.data.combinedTotal
 import androidx.compose.ui.draw.clip
@@ -98,7 +90,6 @@ import java.time.format.TextStyle
 private sealed interface Overlay {
     data class EditEntry(val entry: Entry) : Overlay
     data object MonthPicker : Overlay
-    data object Filter : Overlay
 }
 
 @Composable
@@ -192,11 +183,9 @@ fun HomeScreen(
             item {
                 Toolbar(
                     month = state.month,
-                    filterCount = state.categoryFilter.size,
                     onPrev = { viewModel.setMonth(state.month.minusMonths(1)) },
                     onNext = { viewModel.setMonth(state.month.plusMonths(1)) },
                     onOpenMonths = { overlay = Overlay.MonthPicker },
-                    onOpenFilter = { overlay = Overlay.Filter },
                 )
             }
             item {
@@ -220,13 +209,6 @@ fun HomeScreen(
                         }
                     },
                 )
-            }
-            if (state.categoryFilter.isNotEmpty()) {
-                item {
-                    ActiveFilterChips(state.categoryFilter) { key ->
-                        viewModel.setCategoryFilter(state.categoryFilter - key)
-                    }
-                }
             }
             if (state.entries.isEmpty()) {
                 item {
@@ -277,22 +259,14 @@ fun HomeScreen(
             },
             onDismiss = { overlay = null },
         )
-        Overlay.Filter -> FilterSheet(
-            initial = state.categoryFilter,
-            onApply = {
-                viewModel.setCategoryFilter(it)
-                overlay = null
-            },
-            onDismiss = { overlay = null },
-        )
         is Overlay.EditEntry -> {
             val existing = current.entry
             EntrySheet(
                 initial = existing,
                 currency = state.currency,
                 onDismiss = { overlay = null },
-                onSave = { type, amount, note, category, timestamp ->
-                    viewModel.save(existing, type, amount, note, category, timestamp)
+                onSave = { type, amount, note, timestamp ->
+                    viewModel.save(existing, type, amount, note, timestamp)
                     overlay = null
                     notify(res.getString(R.string.entry_updated))
                 },
@@ -310,8 +284,8 @@ fun HomeScreen(
             initial = null,
             currency = state.currency,
             onDismiss = { addingEntry = false },
-            onSave = { type, amount, note, category, timestamp ->
-                viewModel.save(null, type, amount, note, category, timestamp)
+            onSave = { type, amount, note, timestamp ->
+                viewModel.save(null, type, amount, note, timestamp)
                 addingEntry = false
                 notify(res.getString(R.string.entry_added))
             },
@@ -503,11 +477,9 @@ private fun TotalCard(label: String, full: String, short: String, color: Color, 
 @Composable
 private fun Toolbar(
     month: YearMonth,
-    filterCount: Int,
     onPrev: () -> Unit,
     onNext: () -> Unit,
     onOpenMonths: () -> Unit,
-    onOpenFilter: () -> Unit,
 ) {
     val line = MaterialTheme.colorScheme.outlineVariant
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -530,38 +502,6 @@ private fun Toolbar(
             IconButton(onClick = onNext, enabled = month < YearMonth.now(), modifier = Modifier.size(40.dp)) {
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = stringResource(R.string.next_month))
             }
-        }
-        Spacer(Modifier.weight(1f))
-        Box(
-            Modifier.size(40.dp).border(1.dp, line, RoundedCornerShape(12.dp)).clickable(onClick = onOpenFilter),
-            contentAlignment = Alignment.Center,
-        ) {
-            BadgedBox(badge = {
-                if (filterCount > 0) {
-                    Badge(containerColor = MaterialTheme.colorScheme.primary) { Text("$filterCount") }
-                }
-            }) {
-                Icon(Icons.Filled.FilterList, contentDescription = stringResource(R.string.filter_by_category), modifier = Modifier.size(20.dp))
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun ActiveFilterChips(keys: Set<String>, onRemove: (String) -> Unit) {
-    FlowRow(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        keys.forEach { key ->
-            val category = Category.of(key)
-            InputChip(
-                selected = true,
-                onClick = { onRemove(key) },
-                label = { Text(category?.let { "${it.emoji} ${stringResource(it.label)}" } ?: stringResource(R.string.no_category)) },
-                trailingIcon = { Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.remove_filter), Modifier.size(InputChipDefaults.IconSize)) },
-            )
         }
     }
 }
@@ -625,12 +565,9 @@ private fun EntryRow(
     onLongClick: () -> Unit,
 ) {
     val cash = LocalCashColors.current
-    val category = Category.of(entry.category)
     val isIn = entry.type == EntryType.IN
     val time = Instant.ofEpochMilli(entry.timestamp).atZone(ZoneId.systemDefault()).format(rememberFormatter(R.string.pattern_time))
-    val categoryLabel = category?.let { stringResource(it.label) }
     val typeLabel = stringResource(if (isIn) R.string.cash_in else R.string.cash_out)
-    val noCategory = stringResource(R.string.no_category)
     Row(
         Modifier
             .fillMaxWidth()
@@ -642,17 +579,17 @@ private fun EntryRow(
         if (selecting) {
             Checkbox(checked = selected, onCheckedChange = null, modifier = Modifier.padding(end = 10.dp))
         }
-        EntryIcon(entry.type, category)
+        EntryIcon(entry.type)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(
-                entry.note.ifBlank { categoryLabel ?: typeLabel },
+                entry.note.ifBlank { typeLabel },
                 style = MaterialTheme.typography.bodyMedium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                "${categoryLabel ?: noCategory} · $time",
+                time,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

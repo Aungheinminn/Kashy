@@ -7,7 +7,7 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-@Database(entities = [Entry::class, Wallet::class], version = 2, exportSchema = true)
+@Database(entities = [Entry::class, Wallet::class], version = 3, exportSchema = true)
 abstract class KashyDatabase : RoomDatabase() {
     abstract fun entryDao(): EntryDao
     abstract fun walletDao(): WalletDao
@@ -29,6 +29,24 @@ abstract class KashyDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                // SQLite before 3.35 (Android < 14) has no DROP COLUMN, so rebuild the table.
+                db.execSQL(
+                    "CREATE TABLE entries_new (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, type TEXT NOT NULL, " +
+                        "amount INTEGER NOT NULL, note TEXT NOT NULL, timestamp INTEGER NOT NULL, " +
+                        "walletId INTEGER NOT NULL DEFAULT 1)"
+                )
+                db.execSQL(
+                    "INSERT INTO entries_new (id, type, amount, note, timestamp, walletId) " +
+                        "SELECT id, type, amount, note, timestamp, walletId FROM entries"
+                )
+                db.execSQL("DROP TABLE entries")
+                db.execSQL("ALTER TABLE entries_new RENAME TO entries")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_entries_walletId ON entries (walletId)")
+            }
+        }
+
         private val seedOnCreate = object : Callback() {
             override fun onCreate(db: SupportSQLiteDatabase) {
                 db.execSQL(INSERT_DEFAULT_WALLET)
@@ -37,7 +55,7 @@ abstract class KashyDatabase : RoomDatabase() {
 
         fun create(context: Context): KashyDatabase =
             Room.databaseBuilder(context, KashyDatabase::class.java, "kashy.db")
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .addCallback(seedOnCreate)
                 .build()
     }
