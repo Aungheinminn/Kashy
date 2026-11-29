@@ -12,7 +12,11 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
+import com.aungheinmin.kashy.R
 import com.aungheinmin.kashy.data.ThemeMode
 
 @Immutable
@@ -95,16 +99,47 @@ fun KashyTheme(
         val burmese = LocalConfiguration.current.locales[0].language == "my"
         MaterialTheme(
             colorScheme = if (dark) DarkScheme else LightScheme,
-            typography = if (burmese) BurmeseTypography else Typography(),
+            typography = if (burmese) BurmeseTypography else DefaultTypography,
             content = content,
         )
     }
 }
 
+/**
+ * The font only has Myanmar glyphs, so Latin and Japanese text still falls back to the system font. Bundling it keeps
+ * Burmese readable on phones whose system Myanmar font is a custom one (such as Yamin) that misplaces Unicode marks.
+ */
+val NotoSansMyanmar = FontFamily(
+    Font(R.font.noto_sans_myanmar_regular, FontWeight.Normal),
+    Font(R.font.noto_sans_myanmar_medium, FontWeight.Medium),
+    Font(R.font.noto_sans_myanmar_semibold, FontWeight.SemiBold),
+    Font(R.font.noto_sans_myanmar_bold, FontWeight.Bold),
+)
+
+private fun Typography.withFontFamily(family: FontFamily) = copy(
+    displayLarge = displayLarge.copy(fontFamily = family),
+    displayMedium = displayMedium.copy(fontFamily = family),
+    displaySmall = displaySmall.copy(fontFamily = family),
+    headlineLarge = headlineLarge.copy(fontFamily = family),
+    headlineMedium = headlineMedium.copy(fontFamily = family),
+    headlineSmall = headlineSmall.copy(fontFamily = family),
+    titleLarge = titleLarge.copy(fontFamily = family),
+    titleMedium = titleMedium.copy(fontFamily = family),
+    titleSmall = titleSmall.copy(fontFamily = family),
+    bodyLarge = bodyLarge.copy(fontFamily = family),
+    bodyMedium = bodyMedium.copy(fontFamily = family),
+    bodySmall = bodySmall.copy(fontFamily = family),
+    labelLarge = labelLarge.copy(fontFamily = family),
+    labelMedium = labelMedium.copy(fontFamily = family),
+    labelSmall = labelSmall.copy(fontFamily = family),
+)
+
+private val DefaultTypography = Typography().withFontFamily(NotoSansMyanmar)
+
 private fun TextStyle.naturalLineHeight() = copy(lineHeight = TextUnit.Unspecified)
 
 /** Material's fixed line heights are sized for Latin text and cut off the stacked marks in Burmese words. */
-private val BurmeseTypography = Typography().run {
+private val BurmeseTypography = DefaultTypography.run {
     copy(
         displayLarge = displayLarge.naturalLineHeight(),
         displayMedium = displayMedium.naturalLineHeight(),
