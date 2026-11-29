@@ -79,4 +79,6 @@ dependencies {
     testImplementation(libs.junit)
     // Android's org.json is a stub in local unit tests; this is the real implementation.
     testImplementation(libs.org.json)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
 }

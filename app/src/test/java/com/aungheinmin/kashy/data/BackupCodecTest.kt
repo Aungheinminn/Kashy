@@ -49,6 +49,36 @@ class BackupCodecTest {
     }
 
     @Test
+    fun importsJsonBackupFromVersionWithCategories() {
+        val text = """
+            {"app": "kashy", "version": 1, "exportedAt": 1764200000000,
+             "wallets": [{"id": 1, "name": "Cash", "emoji": "💵", "currency": "MMK"}],
+             "entries": [
+               {"wallet": 1, "type": "OUT", "amount": 1200000, "note": "ထမင်း", "timestamp": 1764000000000, "category": "FOOD"},
+               {"wallet": 1, "type": "IN", "amount": 300, "note": "", "timestamp": 1764000100000, "category": null}
+             ]}
+        """.trimIndent()
+        val (decoded, _) = BackupCodec.decode(text, zone)
+        assertEquals(
+            listOf(
+                Entry(type = EntryType.OUT, amount = 1_200_000, note = "ထမင်း", timestamp = 1_764_000_000_000, walletId = 1),
+                Entry(type = EntryType.IN, amount = 300, note = "", timestamp = 1_764_000_100_000, walletId = 1),
+            ),
+            decoded.entries,
+        )
+    }
+
+    @Test
+    fun importsCsvBackupFromVersionWithCategories() {
+        val text = "﻿date,wallet,currency,type,amount,category,note\r\n" +
+            "2026-11-25T12:30:00+06:30,Cash,MMK,out,12000,food,ထမင်း\r\n" +
+            "2026-11-25T13:00:00+06:30,Cash,MMK,in,3,,\r\n"
+        val (decoded, _) = BackupCodec.decode(text, zone)
+        assertEquals(listOf(1_200_000L, 300L), decoded.entries.map { it.amount })
+        assertEquals(listOf("ထမင်း", ""), decoded.entries.map { it.note })
+    }
+
+    @Test
     fun rejectsOtherFiles() {
         assertThrows(IllegalArgumentException::class.java) { BackupCodec.decode("{\"hello\": 1}", zone) }
         assertThrows(IllegalArgumentException::class.java) { BackupCodec.decode("name,age\nbob,3\n", zone) }
