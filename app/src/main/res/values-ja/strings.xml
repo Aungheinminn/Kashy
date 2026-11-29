@@ -85,7 +85,6 @@
     <string name="drive_not_connected">接続するとドライブにバックアップを保存できます</string>
     <string name="connect">接続</string>
     <string name="disconnect">接続解除</string>
-    <string name="connected">接続済み</string>
     <string name="drive_connected">%s で接続しました</string>
     <string name="drive_connect_failed">Google ドライブに接続できませんでした</string>
     <string name="drive_disconnected">Google ドライブとの接続を解除しました</string>

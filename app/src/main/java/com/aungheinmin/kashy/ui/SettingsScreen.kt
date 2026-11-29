@@ -31,7 +31,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Button
@@ -85,7 +84,6 @@ import com.aungheinmin.kashy.data.DigitGrouping
 import com.aungheinmin.kashy.data.EXPORT_FOLDER
 import com.aungheinmin.kashy.data.ExportFolder
 import com.aungheinmin.kashy.data.GoogleDrive
-import com.aungheinmin.kashy.ui.theme.LocalCashColors
 import com.aungheinmin.kashy.data.KyatLabel
 import com.aungheinmin.kashy.data.ThemeMode
 import com.aungheinmin.kashy.data.RatePair
@@ -412,7 +410,6 @@ fun SettingsScreen(
                 SettingsRow(
                     title = stringResource(R.string.google_drive),
                     subtitle = driveAccount ?: stringResource(R.string.drive_not_connected),
-                    titleBadge = if (driveAccount != null) ({ ConnectedBadge() }) else null,
                 ) {
                     if (driveBusy) {
                         CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
@@ -571,23 +568,6 @@ private fun ExportSheet(
             OutlinedButton(onClick = { onUploadToDrive(format) }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
                 Text(stringResource(if (driveAccount != null) R.string.upload_to_drive else R.string.connect_and_upload))
             }
-            if (driveAccount != null) {
-                val cash = LocalCashColors.current
-                Row(
-                    Modifier.align(Alignment.CenterHorizontally),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = cash.cashIn, modifier = Modifier.size(14.dp))
-                    Text(
-                        stringResource(R.string.drive_connected, driveAccount),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = cash.cashIn,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
             Text(
                 stringResource(if (format == BackupFormat.CSV) R.string.drive_sheet_hint else R.string.drive_file_hint, EXPORT_FOLDER),
                 style = MaterialTheme.typography.labelSmall,
@@ -705,7 +685,6 @@ private fun SettingsRow(
     title: String,
     subtitle: String? = null,
     onClick: (() -> Unit)? = null,
-    titleBadge: (@Composable () -> Unit)? = null,
     trailing: @Composable () -> Unit,
 ) {
     Row(
@@ -716,31 +695,13 @@ private fun SettingsRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(title, style = MaterialTheme.typography.bodyMedium)
-                titleBadge?.invoke()
-            }
+            Text(title, style = MaterialTheme.typography.bodyMedium)
             if (subtitle != null) {
                 Text(subtitle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         Spacer(Modifier.width(12.dp))
         trailing()
-    }
-}
-
-@Composable
-private fun ConnectedBadge() {
-    val cash = LocalCashColors.current
-    Row(
-        Modifier
-            .background(cash.cashInBg, RoundedCornerShape(50))
-            .padding(horizontal = 8.dp, vertical = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = cash.cashIn, modifier = Modifier.size(14.dp))
-        Text(stringResource(R.string.connected), style = MaterialTheme.typography.labelSmall, color = cash.cashIn)
     }
 }
 
