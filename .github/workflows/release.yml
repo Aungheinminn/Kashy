@@ -56,7 +56,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/* \
+          # Tags like v0.4.0-beta.1 publish as pre-releases so they don't replace the latest stable release.
+          prerelease=()
+          [[ "$GITHUB_REF_NAME" == *-* ]] && prerelease=(--prerelease)
+          gh release create "$GITHUB_REF_NAME" dist/* "${prerelease[@]}" \
             --title "Kashy ${{ needs.version.outputs.name }}" \
             --notes-file .github/release-notes.md \
             --generate-notes

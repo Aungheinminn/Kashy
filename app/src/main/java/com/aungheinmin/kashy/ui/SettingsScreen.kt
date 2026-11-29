@@ -1,13 +1,14 @@
 package com.aungheinmin.kashy.ui
 
 import android.Manifest
-import android.app.Activity
 import android.text.InputType
+import android.util.Log
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
+import com.google.android.gms.common.api.ApiException
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -128,19 +129,29 @@ fun SettingsScreen(
         }
     }
 
+    fun notifyDriveError(error: Throwable) {
+        Log.w("Kashy", "Google Drive authorization failed", error)
+        val code = (error as? ApiException)?.statusCode
+        notify(res.getString(R.string.drive_connect_failed) + if (code != null) " ($code)" else "")
+    }
+
     val driveAuthLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
         val action = pendingDriveAction
         pendingDriveAction = null
-        if (result.resultCode != Activity.RESULT_OK || action == null) return@rememberLauncherForActivityResult
-        val token = runCatching { GoogleDrive.resultFromIntent(context, result.data).accessToken }.getOrNull()
-        if (token == null) notify(res.getString(R.string.drive_connect_failed)) else scope.launch { action(token) }
+        if (action == null) return@rememberLauncherForActivityResult
+        // Google closes its sheet right after the spinner when no OAuth client matches this package and signing
+        // key, so a non-OK result is reported rather than treated as the user backing out.
+        runCatching { GoogleDrive.resultFromIntent(context, result.data).accessToken }.fold(
+            { token -> if (token == null) notify(res.getString(R.string.drive_connect_failed)) else scope.launch { action(token) } },
+            { notifyDriveError(it) },
+        )
     }
 
     /** Runs [action] with a Drive token, first showing Google's account and consent screens if access isn't granted yet. */
     fun withDrive(action: suspend (token: String) -> Unit) {
         scope.launch {
             val result = runCatching { GoogleDrive.authorize(context) }.getOrElse {
-                notify(res.getString(R.string.drive_connect_failed))
+                notifyDriveError(it)
                 return@launch
             }
             val pendingIntent = result.pendingIntent
@@ -449,7 +460,7 @@ fun SettingsScreen(
         ExportSheet(
             walletCount = state.wallets.size,
             entryCount = state.wallets.sumOf { it.entryCount },
-            driveConnected = driveAccount != null,
+            driveAccount = driveAccount,
             onDismiss = { exporting = false },
             onExport = { format ->
                 exporting = false
@@ -524,7 +535,7 @@ private fun RateDialog(pair: RatePair, onDismiss: () -> Unit, onSave: (BigDecima
 private fun ExportSheet(
     walletCount: Int,
     entryCount: Int,
-    driveConnected: Boolean,
+    driveAccount: String?,
     onDismiss: () -> Unit,
     onExport: (BackupFormat) -> Unit,
     onUploadToDrive: (BackupFormat) -> Unit,
@@ -555,7 +566,7 @@ private fun ExportSheet(
                 modifier = Modifier.align(Alignment.CenterHorizontally),
             )
             OutlinedButton(onClick = { onUploadToDrive(format) }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
-                Text(stringResource(if (driveConnected) R.string.upload_to_drive else R.string.connect_and_upload))
+                Text(stringResource(if (driveAccount != null) R.string.upload_to_drive else R.string.connect_and_upload))
             }
             Text(
                 stringResource(if (format == BackupFormat.CSV) R.string.drive_sheet_hint else R.string.drive_file_hint, EXPORT_FOLDER),
