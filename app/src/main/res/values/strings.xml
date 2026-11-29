@@ -90,6 +90,7 @@ Tap + to record cash in or out.</string>
     <string name="drive_not_connected">Connect to save backups to your Drive</string>
     <string name="connect">Connect</string>
     <string name="disconnect">Disconnect</string>
+    <string name="connected">Connected</string>
     <string name="drive_connected">Connected as %s</string>
     <string name="drive_connect_failed">Couldn\'t connect to Google Drive</string>
     <string name="drive_disconnected">Disconnected from Google Drive</string>

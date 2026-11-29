@@ -85,6 +85,7 @@
     <string name="drive_not_connected">Drive တွင် အရန်ဖိုင်များ သိမ်းရန် ချိတ်ဆက်ပါ</string>
     <string name="connect">ချိတ်ဆက်မည်</string>
     <string name="disconnect">ချိတ်ဆက်မှု ဖြုတ်မည်</string>
+    <string name="connected">ချိတ်ဆက်ထားသည်</string>
     <string name="drive_connected">%s ဖြင့် ချိတ်ဆက်ထားသည်</string>
     <string name="drive_connect_failed">Google Drive နှင့် ချိတ်ဆက်၍ မရပါ</string>
     <string name="drive_disconnected">Google Drive နှင့် ချိတ်ဆက်မှု ဖြုတ်ပြီးပါပြီ</string>
