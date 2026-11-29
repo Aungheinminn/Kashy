@@ -23,7 +23,7 @@ enum class BackupFormat(val extension: String, val mimeType: String) {
 object BackupCodec {
     private const val APP = "kashy"
     private const val VERSION = 1
-    private val CSV_HEADER = listOf("date", "wallet", "currency", "type", "amount", "category", "note")
+    private val CSV_HEADER = listOf("date", "wallet", "currency", "type", "amount", "note")
 
     fun encode(backup: Backup, format: BackupFormat, zone: ZoneId, now: Long = System.currentTimeMillis()): String =
         when (format) {
@@ -57,7 +57,6 @@ object BackupCodec {
                 .put("amount", it.amount)
                 .put("note", it.note)
                 .put("timestamp", it.timestamp)
-                .put("category", it.category ?: JSONObject.NULL)
         }
         return JSONObject()
             .put("app", APP)
@@ -91,7 +90,6 @@ object BackupCodec {
                 note = it.optString("note", ""),
                 timestamp = it.getLong("timestamp"),
                 walletId = walletId,
-                category = if (it.isNull("category")) null else Category.of(it.optString("category"))?.name,
             )
         }
         return Backup(wallets, entries)
@@ -110,7 +108,6 @@ object BackupCodec {
                 wallet.currency.name,
                 e.type.name.lowercase(),
                 BigDecimal.valueOf(e.amount, 2).setScale(wallet.currency.decimals, RoundingMode.HALF_UP).toPlainString(),
-                e.category?.lowercase() ?: "",
                 e.note,
             )
         }
@@ -132,7 +129,6 @@ object BackupCodec {
         require(date >= 0 && type >= 0 && amount >= 0) { "Missing date, type or amount column" }
         val walletName = column("wallet")
         val currency = column("currency")
-        val category = column("category")
         val note = column("note")
 
         val wallets = linkedMapOf<Pair<String, Currency>, Wallet>()
@@ -151,7 +147,6 @@ object BackupCodec {
                 note = cell(note),
                 timestamp = parseTime(cell(date), zone) ?: throw IllegalArgumentException("Row $line: bad date"),
                 walletId = wallet.id,
-                category = Category.entries.firstOrNull { it.name.equals(cell(category), ignoreCase = true) }?.name,
             )
         }
         require(entries.isNotEmpty()) { "No entries" }

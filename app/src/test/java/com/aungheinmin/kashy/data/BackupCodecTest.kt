@@ -13,7 +13,7 @@ class BackupCodecTest {
             Wallet(id = 7, name = "Savings, USD", emoji = "", currency = Currency.USD),
         ),
         entries = listOf(
-            Entry(type = EntryType.OUT, amount = 1_200_000, note = "ထမင်း \"lunch\"", timestamp = 1_764_000_000_000, walletId = 1, category = "FOOD"),
+            Entry(type = EntryType.OUT, amount = 1_200_000, note = "ထမင်း \"lunch\"", timestamp = 1_764_000_000_000, walletId = 1),
             Entry(type = EntryType.IN, amount = 125_050, note = "line one\nline two", timestamp = 1_764_100_000_000, walletId = 7),
         ),
     )
@@ -33,8 +33,8 @@ class BackupCodecTest {
         assertEquals(listOf("Cash" to Currency.MMK, "Savings, USD" to Currency.USD), decoded.wallets.map { it.name to it.currency })
         val byWallet = decoded.wallets.associate { it.id to it.name }
         assertEquals(
-            backup.entries.map { listOf(it.type, it.amount, it.note, it.timestamp, it.category) },
-            decoded.entries.map { listOf(it.type, it.amount, it.note, it.timestamp, it.category) },
+            backup.entries.map { listOf(it.type, it.amount, it.note, it.timestamp) },
+            decoded.entries.map { listOf(it.type, it.amount, it.note, it.timestamp) },
         )
         assertEquals(listOf("Cash", "Savings, USD"), decoded.entries.map { byWallet.getValue(it.walletId) })
     }

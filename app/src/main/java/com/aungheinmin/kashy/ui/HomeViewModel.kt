@@ -35,24 +35,20 @@ import java.time.ZoneId
 
 enum class TypeFilter { ALL, IN, OUT }
 
-/** Category filter key used for entries saved without a category. */
-const val NO_CATEGORY = "none"
-
 data class HomeUiState(
     val wallets: List<WalletSummary> = emptyList(),
     val wallet: WalletSummary? = null,
     val month: YearMonth = YearMonth.now(),
     val typeFilter: TypeFilter = TypeFilter.ALL,
-    val categoryFilter: Set<String> = emptySet(),
     val entries: List<Entry> = emptyList(),
 ) {
     val currency: Currency get() = wallet?.currency ?: Currency.MMK
-    val isFiltered: Boolean get() = typeFilter != TypeFilter.ALL || categoryFilter.isNotEmpty()
+    val isFiltered: Boolean get() = typeFilter != TypeFilter.ALL
     val totalIn: Long get() = entries.filter { it.type == EntryType.IN }.sumOf { it.amount }
     val totalOut: Long get() = entries.filter { it.type == EntryType.OUT }.sumOf { it.amount }
 }
 
-private data class Filters(val month: YearMonth, val type: TypeFilter, val categories: Set<String>)
+private data class Filters(val month: YearMonth, val type: TypeFilter)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class HomeViewModel(
@@ -62,7 +58,7 @@ class HomeViewModel(
     private val entryDao: EntryDao = database.entryDao()
     private val walletDao: WalletDao = database.walletDao()
 
-    private val filters = MutableStateFlow(Filters(YearMonth.now(), TypeFilter.ALL, emptySet()))
+    private val filters = MutableStateFlow(Filters(YearMonth.now(), TypeFilter.ALL))
 
     private val monthEntries = combine(settings.walletId, filters) { id, f -> id to f.month }
         .flatMapLatest { (id, month) ->
@@ -81,11 +77,7 @@ class HomeViewModel(
                 wallet = wallets.firstOrNull { it.id == id } ?: wallets.firstOrNull(),
                 month = f.month,
                 typeFilter = f.type,
-                categoryFilter = f.categories,
-                entries = entries.filter { e ->
-                    (f.type == TypeFilter.ALL || e.type.name == f.type.name) &&
-                        (f.categories.isEmpty() || (e.category ?: NO_CATEGORY) in f.categories)
-                },
+                entries = entries.filter { e -> f.type == TypeFilter.ALL || e.type.name == f.type.name },
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
@@ -95,10 +87,6 @@ class HomeViewModel(
 
     fun setTypeFilter(type: TypeFilter) {
         filters.value = filters.value.copy(type = type)
-    }
-
-    fun setCategoryFilter(categories: Set<String>) {
-        filters.value = filters.value.copy(categories = categories)
     }
 
     fun selectWallet(id: Long) = settings.setWalletId(id)
@@ -185,10 +173,10 @@ class HomeViewModel(
         }
     }
 
-    fun save(existing: Entry?, type: EntryType, amount: Long, note: String, category: String?, timestamp: Long) {
+    fun save(existing: Entry?, type: EntryType, amount: Long, note: String, timestamp: Long) {
         val walletId = uiState.value.wallet?.id ?: return
-        val entry = existing?.copy(type = type, amount = amount, note = note, category = category, timestamp = timestamp)
-            ?: Entry(type = type, amount = amount, note = note, timestamp = timestamp, walletId = walletId, category = category)
+        val entry = existing?.copy(type = type, amount = amount, note = note, timestamp = timestamp)
+            ?: Entry(type = type, amount = amount, note = note, timestamp = timestamp, walletId = walletId)
         viewModelScope.launch { entryDao.upsert(entry) }
     }
 

@@ -34,7 +34,9 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import com.aungheinmin.kashy.R
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import kotlinx.coroutines.delay
@@ -110,6 +112,7 @@ fun NativeTextField(
                             setPadding(0, 0, 0, 0)
                             gravity = Gravity.CENTER_VERTICAL or Gravity.START
                             isSingleLine = true
+                            typeface = ResourcesCompat.getFont(context, R.font.noto_sans_myanmar)
                             setText(value)
                             addTextChangedListener(object : TextWatcher {
                                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
@@ -142,7 +145,11 @@ fun NativeTextField(
                     },
                     update = { view ->
                         fieldController.editText = view
-                        if (view.inputType != inputType) view.inputType = inputType
+                        if (view.inputType != inputType) {
+                            view.inputType = inputType
+                            // Changing the input type can reset the typeface, so set it again afterwards.
+                            view.typeface = ResourcesCompat.getFont(view.context, R.font.noto_sans_myanmar)
+                        }
                         view.imeOptions = imeAction
                         view.setTextSize(TypedValue.COMPLEX_UNIT_PX, textSizePx)
                         view.setTextColor(colors.onSurface.toArgb())
