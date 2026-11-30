@@ -160,6 +160,7 @@ fun HomeScreen(
             if (!selecting) {
                 FloatingActionButton(
                     onClick = { addingEntry = true },
+                    shape = CircleShape,
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
                 ) { Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.add_entry)) }
@@ -506,6 +507,8 @@ private fun Toolbar(
     }
 }
 
+private const val SHOW_DAY_TOTAL = false
+
 @Composable
 private fun DayGroup(
     day: LocalDate,
@@ -532,13 +535,15 @@ private fun DayGroup(
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Spacer(Modifier.weight(1f))
-            AmountText(
-                full = formatSigned(net, currency),
-                short = formatShortSigned(net, currency),
-                style = MaterialTheme.typography.labelLarge,
-                color = if (net >= 0) cash.cashIn else cash.cashOut,
-            )
+            if (SHOW_DAY_TOTAL) {
+                Spacer(Modifier.weight(1f))
+                AmountText(
+                    full = formatSigned(net, currency),
+                    short = formatShortSigned(net, currency),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (net >= 0) cash.cashIn else cash.cashOut,
+                )
+            }
         }
         entries.forEach { entry ->
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
