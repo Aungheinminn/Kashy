@@ -81,7 +81,12 @@ fun NativeTextField(
     onImeAction: (() -> Unit)? = null,
     controller: NativeTextFieldController? = null,
     onFocusChange: (Boolean) -> Unit = {},
+    /** Above 1 the field grows with its text up to this many lines, and Enter adds a line break. */
+    maxLines: Int = 1,
 ) {
+    val multiLine = maxLines > 1
+    val fieldInputType = if (multiLine) inputType or InputType.TYPE_TEXT_FLAG_MULTI_LINE else inputType
+    val fieldImeOptions = if (multiLine) imeAction or EditorInfo.IME_FLAG_NO_ENTER_ACTION else imeAction
     val interactionSource = remember { MutableInteractionSource() }
     var focus by remember { mutableStateOf<FocusInteraction.Focus?>(null) }
     val currentOnValueChange by rememberUpdatedState(onValueChange)
@@ -111,7 +116,7 @@ fun NativeTextField(
                             background = null
                             setPadding(0, 0, 0, 0)
                             gravity = Gravity.CENTER_VERTICAL or Gravity.START
-                            isSingleLine = true
+                            isSingleLine = !multiLine
                             typeface = ResourcesCompat.getFont(context, R.font.noto_sans_myanmar)
                             setText(value)
                             addTextChangedListener(object : TextWatcher {
@@ -136,7 +141,7 @@ fun NativeTextField(
                             }
                             setOnEditorActionListener { _, actionId, _ ->
                                 val action = currentOnImeAction
-                                if (action != null && actionId == imeOptions) {
+                                if (action != null && actionId == (imeOptions and EditorInfo.IME_MASK_ACTION)) {
                                     action()
                                     true
                                 } else false
@@ -145,12 +150,14 @@ fun NativeTextField(
                     },
                     update = { view ->
                         fieldController.editText = view
-                        if (view.inputType != inputType) {
-                            view.inputType = inputType
+                        if (view.inputType != fieldInputType) {
+                            view.inputType = fieldInputType
                             // Changing the input type can reset the typeface, so set it again afterwards.
                             view.typeface = ResourcesCompat.getFont(view.context, R.font.noto_sans_myanmar)
+                            // It also switches single-line mode, which resets the line limit.
+                            view.maxLines = maxLines
                         }
-                        view.imeOptions = imeAction
+                        view.imeOptions = fieldImeOptions
                         view.setTextSize(TypedValue.COMPLEX_UNIT_PX, textSizePx)
                         view.setTextColor(colors.onSurface.toArgb())
                         view.highlightColor = colors.primary.copy(alpha = 0.3f).toArgb()
@@ -169,7 +176,7 @@ fun NativeTextField(
                 )
             },
             enabled = true,
-            singleLine = true,
+            singleLine = !multiLine,
             visualTransformation = VisualTransformation.None,
             interactionSource = interactionSource,
             isError = isError,

@@ -38,7 +38,8 @@ enum class TypeFilter { ALL, IN, OUT }
 data class HomeUiState(
     val wallets: List<WalletSummary> = emptyList(),
     val wallet: WalletSummary? = null,
-    val month: YearMonth = YearMonth.now(),
+    /** Null shows every month. */
+    val month: YearMonth? = null,
     val typeFilter: TypeFilter = TypeFilter.ALL,
     val entries: List<Entry> = emptyList(),
 ) {
@@ -48,7 +49,7 @@ data class HomeUiState(
     val totalOut: Long get() = entries.filter { it.type == EntryType.OUT }.sumOf { it.amount }
 }
 
-private data class Filters(val month: YearMonth, val type: TypeFilter)
+private data class Filters(val month: YearMonth?, val type: TypeFilter)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class HomeViewModel(
@@ -58,15 +59,15 @@ class HomeViewModel(
     private val entryDao: EntryDao = database.entryDao()
     private val walletDao: WalletDao = database.walletDao()
 
-    private val filters = MutableStateFlow(Filters(YearMonth.now(), TypeFilter.ALL))
+    private val filters = MutableStateFlow(Filters(null, TypeFilter.ALL))
 
     private val monthEntries = combine(settings.walletId, filters) { id, f -> id to f.month }
         .flatMapLatest { (id, month) ->
             val zone = ZoneId.systemDefault()
             entryDao.observeRange(
                 walletId = id,
-                from = month.atDay(1).atStartOfDay(zone).toInstant().toEpochMilli(),
-                until = month.plusMonths(1).atDay(1).atStartOfDay(zone).toInstant().toEpochMilli(),
+                from = month?.atDay(1)?.atStartOfDay(zone)?.toInstant()?.toEpochMilli() ?: Long.MIN_VALUE,
+                until = month?.plusMonths(1)?.atDay(1)?.atStartOfDay(zone)?.toInstant()?.toEpochMilli() ?: Long.MAX_VALUE,
             )
         }
 
@@ -81,8 +82,8 @@ class HomeViewModel(
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
-    fun setMonth(month: YearMonth) {
-        if (month <= YearMonth.now()) filters.value = filters.value.copy(month = month)
+    fun setMonth(month: YearMonth?) {
+        if (month == null || month <= YearMonth.now()) filters.value = filters.value.copy(month = month)
     }
 
     fun setTypeFilter(type: TypeFilter) {

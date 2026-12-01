@@ -9,6 +9,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -39,23 +44,25 @@ import java.time.format.TextStyle
 
 @Composable
 fun MonthPickerDialog(
-    selected: YearMonth,
+    selected: YearMonth?,
     latest: YearMonth,
-    onSelect: (YearMonth) -> Unit,
+    onSelect: (YearMonth?) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var year by remember { mutableIntStateOf(selected.year) }
+    var year by remember { mutableIntStateOf(selected?.year ?: latest.year) }
     Dialog(onDismissRequest = onDismiss) {
-        Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surface, modifier = Modifier.width(280.dp)) {
+        Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.width(296.dp)) {
             Column(Modifier.padding(16.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = { year-- }) {
                         Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = stringResource(R.string.previous_year))
                     }
-                    Text("$year", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    Text("$year", style = MaterialTheme.typography.titleMedium)
                     IconButton(onClick = { year++ }, enabled = year < latest.year) {
                         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = stringResource(R.string.next_year))
                     }
+                    Spacer(Modifier.weight(1f))
+                    AllTimeChip(selected = selected == null, onClick = { onSelect(null) })
                 }
                 Month.entries.chunked(3).forEach { row ->
                     Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -84,4 +91,24 @@ fun MonthPickerDialog(
             }
         }
     }
+}
+
+@Composable
+private fun AllTimeChip(selected: Boolean, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Text(
+        stringResource(R.string.all_time),
+        style = MaterialTheme.typography.labelLarge,
+        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+        color = if (selected) colors.onPrimary else colors.onSurface,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier
+            .padding(start = 8.dp)
+            .clip(CircleShape)
+            .background(if (selected) colors.primary else Color.Transparent)
+            .border(1.dp, if (selected) colors.primary else colors.outline, CircleShape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+    )
 }

@@ -27,6 +27,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -37,6 +39,11 @@ import com.aungheinmin.kashy.data.EntryType
 import com.aungheinmin.kashy.ui.theme.LocalCashColors
 
 val LocalShortAmounts = staticCompositionLocalOf { true }
+
+/** A card that lifts off the screen background: white on light gray, black on dark gray. */
+@Composable
+fun Modifier.cardSurface(shape: Shape): Modifier =
+    shadow(1.dp, shape, clip = false).background(MaterialTheme.colorScheme.surfaceContainer, shape)
 
 /** Shows [short] when short amounts are on; tapping it reveals [full]. */
 @Composable

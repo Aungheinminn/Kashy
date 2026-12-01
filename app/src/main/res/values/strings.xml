@@ -38,6 +38,11 @@ Tap + to record cash in or out.</string>
     <string name="language">Language</string>
     <string name="net_month">Net · %1$s</string>
     <string name="net_month_filtered">Net · %1$s (filtered)</string>
+    <string name="balance">Balance</string>
+    <string name="all_time">All time</string>
+    <string name="show_all_months">Show all months</string>
+    <string name="empty_all">No entries yet.
+Tap + to record cash in or out.</string>
     <string name="wallet_balance">Wallet balance %1$s</string>
     <string name="previous_month">Previous month</string>
     <string name="next_month">Next month</string>
