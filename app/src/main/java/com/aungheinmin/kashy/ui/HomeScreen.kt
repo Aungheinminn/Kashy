@@ -44,6 +44,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
@@ -92,6 +93,7 @@ private sealed interface Overlay {
     data object MonthPicker : Overlay
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun HomeScreen(
     viewModel: HomeViewModel,
@@ -184,9 +186,10 @@ fun HomeScreen(
             item {
                 Toolbar(
                     month = state.month,
-                    onPrev = { viewModel.setMonth(state.month.minusMonths(1)) },
-                    onNext = { viewModel.setMonth(state.month.plusMonths(1)) },
+                    onPrev = { state.month?.let { viewModel.setMonth(it.minusMonths(1)) } },
+                    onNext = { state.month?.let { viewModel.setMonth(it.plusMonths(1)) } },
                     onOpenMonths = { overlay = Overlay.MonthPicker },
+                    onShowAll = { viewModel.setMonth(null) },
                 )
             }
             item {
@@ -214,7 +217,13 @@ fun HomeScreen(
             if (state.entries.isEmpty()) {
                 item {
                     Text(
-                        stringResource(if (state.isFiltered) R.string.empty_filtered else R.string.empty_month),
+                        stringResource(
+                            when {
+                                state.isFiltered -> R.string.empty_filtered
+                                state.month == null -> R.string.empty_all
+                                else -> R.string.empty_month
+                            }
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
@@ -223,28 +232,36 @@ fun HomeScreen(
                 }
             }
             val zone = ZoneId.systemDefault()
-            val groups = state.entries.groupBy { Instant.ofEpochMilli(it.timestamp).atZone(zone).toLocalDate() }
-            items(groups.entries.toList(), key = { it.key.toEpochDay() }) { (day, entries) ->
-                DayGroup(
-                    day = day,
-                    entries = entries,
-                    currency = state.currency,
-                    selecting = selecting,
-                    selectedIds = selectedIds,
-                    onClick = { entry ->
-                        if (!selecting) {
-                            overlay = Overlay.EditEntry(entry)
-                        } else if (entry.id in selectedIds) {
-                            selectedIds = selectedIds - entry.id
-                        } else {
+            val days = state.entries.groupBy { Instant.ofEpochMilli(it.timestamp).atZone(zone).toLocalDate() }
+            val months = days.entries.groupBy { YearMonth.from(it.key) }
+            months.forEach { (month, monthDays) ->
+                if (state.month == null) {
+                    stickyHeader(key = "month-$month") {
+                        MonthHeader(month, monthDays.flatMap { it.value }, state.currency)
+                    }
+                }
+                items(monthDays, key = { "day-${it.key.toEpochDay()}" }) { (day, entries) ->
+                    DayGroup(
+                        day = day,
+                        entries = entries,
+                        currency = state.currency,
+                        selecting = selecting,
+                        selectedIds = selectedIds,
+                        onClick = { entry ->
+                            if (!selecting) {
+                                overlay = Overlay.EditEntry(entry)
+                            } else if (entry.id in selectedIds) {
+                                selectedIds = selectedIds - entry.id
+                            } else {
+                                selectedIds = selectedIds + entry.id
+                            }
+                        },
+                        onLongClick = { entry ->
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                             selectedIds = selectedIds + entry.id
-                        }
-                    },
-                    onLongClick = { entry ->
-                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                        selectedIds = selectedIds + entry.id
-                    },
-                )
+                        },
+                    )
+                }
             }
         }
     }
@@ -398,9 +415,14 @@ private fun BalanceHeader(state: HomeUiState, combined: CombinedTotal?, onOpenWa
     val cash = LocalCashColors.current
     val net = state.totalIn - state.totalOut
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        val month = state.month
         Text(
-            if (state.isFiltered) stringResource(R.string.net_month_filtered, state.month.month.getDisplayName(TextStyle.FULL, LocalConfiguration.current.locales[0]))
-            else stringResource(R.string.net_month, state.month.format(rememberFormatter(R.string.pattern_month_long))),
+            when {
+                month == null && state.isFiltered -> stringResource(R.string.net_month_filtered, stringResource(R.string.all_time))
+                month == null -> stringResource(R.string.balance)
+                state.isFiltered -> stringResource(R.string.net_month_filtered, month.month.getDisplayName(TextStyle.FULL, LocalConfiguration.current.locales[0]))
+                else -> stringResource(R.string.net_month, month.format(rememberFormatter(R.string.pattern_month_long)))
+            },
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -411,7 +433,8 @@ private fun BalanceHeader(state: HomeUiState, combined: CombinedTotal?, onOpenWa
             fontWeight = FontWeight.Bold,
             color = if (net < 0) cash.cashOut else MaterialTheme.colorScheme.onSurface,
         )
-        state.wallet?.let {
+        // With no month or type filter the net above already is the wallet balance.
+        state.wallet?.takeIf { month != null || state.isFiltered }?.let {
             AmountText(
                 full = stringResource(R.string.wallet_balance, formatMoney(it.balance, it.currency)),
                 short = stringResource(R.string.wallet_balance, formatShort(it.balance, it.currency, SHORT_FROM_MILLION)),
@@ -429,13 +452,13 @@ private fun BalanceHeader(state: HomeUiState, combined: CombinedTotal?, onOpenWa
             stringResource(R.string.cash_in),
             plusIfAny(state.totalIn) + formatMoney(state.totalIn, state.currency),
             plusIfAny(state.totalIn) + formatShort(state.totalIn, state.currency, SHORT_FROM_MILLION),
-            cash.cashIn, cash.cashInBg, Modifier.weight(1f),
+            cash.cashIn, Modifier.weight(1f),
         )
         TotalCard(
             stringResource(R.string.cash_out),
             minusIfAny(state.totalOut) + formatMoney(state.totalOut, state.currency),
             minusIfAny(state.totalOut) + formatShort(state.totalOut, state.currency, SHORT_FROM_MILLION),
-            cash.cashOut, cash.cashOutBg, Modifier.weight(1f),
+            cash.cashOut, Modifier.weight(1f),
         )
     }
 }
@@ -468,42 +491,96 @@ private fun AllWalletsLine(total: CombinedTotal, onClick: () -> Unit) {
 }
 
 @Composable
-private fun TotalCard(label: String, full: String, short: String, color: Color, background: Color, modifier: Modifier) {
-    Column(modifier.background(background, RoundedCornerShape(16.dp)).padding(horizontal = 14.dp, vertical = 10.dp)) {
-        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun TotalCard(label: String, full: String, short: String, color: Color, modifier: Modifier) {
+    Column(modifier.cardSurface(RoundedCornerShape(16.dp)).padding(horizontal = 14.dp, vertical = 10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(7.dp).background(color, CircleShape))
+            Spacer(Modifier.width(6.dp))
+            Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         AmountText(full, short, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = color)
     }
 }
 
 @Composable
 private fun Toolbar(
-    month: YearMonth,
+    month: YearMonth?,
     onPrev: () -> Unit,
     onNext: () -> Unit,
     onOpenMonths: () -> Unit,
+    onShowAll: () -> Unit,
 ) {
-    val line = MaterialTheme.colorScheme.outlineVariant
+    val colors = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(12.dp)
+    val content = if (month == null) colors.onSurface else colors.onPrimary
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Row(
-            Modifier.border(1.dp, line, RoundedCornerShape(12.dp)),
+            if (month == null) Modifier.cardSurface(shape) else Modifier.clip(shape).background(colors.primary),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = onPrev, modifier = Modifier.size(40.dp)) {
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = stringResource(R.string.previous_month))
+            if (month != null) {
+                IconButton(onClick = onPrev, modifier = Modifier.size(40.dp)) {
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = stringResource(R.string.previous_month), tint = content)
+                }
             }
             Row(
-                Modifier.clickable(onClick = onOpenMonths).widthIn(min = 108.dp).padding(vertical = 8.dp, horizontal = 4.dp),
+                Modifier
+                    .clickable(onClick = onOpenMonths)
+                    .widthIn(min = 92.dp)
+                    // Without the arrows the label sits against the pill's edge, which crowds longer Burmese text.
+                    .padding(vertical = 8.dp, horizontal = if (month == null) 14.dp else 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
             ) {
-                Icon(Icons.Filled.CalendarMonth, contentDescription = null, modifier = Modifier.size(16.dp))
+                Icon(Icons.Filled.CalendarMonth, contentDescription = null, tint = content, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(6.dp))
-                Text(month.format(rememberFormatter(R.string.pattern_month_short)), style = MaterialTheme.typography.titleSmall)
+                Text(
+                    month?.format(rememberFormatter(R.string.pattern_month_short)) ?: stringResource(R.string.all_time),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = content,
+                )
             }
-            IconButton(onClick = onNext, enabled = month < YearMonth.now(), modifier = Modifier.size(40.dp)) {
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = stringResource(R.string.next_month))
+            if (month != null) {
+                IconButton(
+                    onClick = onNext,
+                    enabled = month < YearMonth.now(),
+                    colors = IconButtonDefaults.iconButtonColors(contentColor = content, disabledContentColor = content.copy(alpha = 0.38f)),
+                    modifier = Modifier.size(40.dp),
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = stringResource(R.string.next_month))
+                }
+                IconButton(onClick = onShowAll, modifier = Modifier.size(36.dp)) {
+                    Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.show_all_months), tint = content, modifier = Modifier.size(16.dp))
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun MonthHeader(month: YearMonth, entries: List<Entry>, currency: Currency) {
+    val cash = LocalCashColors.current
+    val net = entries.sumOf { if (it.type == EntryType.IN) it.amount else -it.amount }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.background)
+            .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            month.format(rememberFormatter(R.string.pattern_month_long)),
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.weight(1f),
+        )
+        AmountText(
+            full = formatSigned(net, currency),
+            short = formatShortSigned(net, currency),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = if (net >= 0) cash.cashIn else cash.cashOut,
+        )
     }
 }
 
@@ -525,7 +602,7 @@ private fun DayGroup(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 4.dp)
-            .background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(16.dp)),
+            .cardSurface(RoundedCornerShape(16.dp)),
     ) {
         Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 8.dp), verticalAlignment = Alignment.Bottom) {
             Text("${day.dayOfMonth}", fontSize = 26.sp, fontWeight = FontWeight.Bold, lineHeight = 26.sp)

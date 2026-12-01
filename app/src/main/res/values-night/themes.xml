@@ -1,5 +1,5 @@
 <resources>
     <style name="Theme.Kashy" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">#FF000000</item>
+        <item name="android:windowBackground">#FF1E1F21</item>
     </style>
 </resources>

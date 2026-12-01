@@ -64,6 +64,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
@@ -636,7 +637,7 @@ private fun OptionCard(icon: String, title: String, hint: String, selected: Bool
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
             .border(if (selected) 2.dp else 1.dp, if (selected) colors.primary else colors.outlineVariant, RoundedCornerShape(12.dp))
-            .background(if (selected) colors.surfaceContainer else colors.surface)
+            .background(if (selected) colors.surfaceContainer else Color.Transparent)
             .clickable(onClick = onClick)
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -675,7 +676,7 @@ private fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
         Modifier
             .padding(horizontal = 12.dp)
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(16.dp)),
+            .cardSurface(RoundedCornerShape(16.dp)),
         content = content,
     )
 }

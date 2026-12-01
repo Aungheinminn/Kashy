@@ -113,6 +113,7 @@ fun EntrySheet(
                 label = stringResource(R.string.note),
                 inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES,
                 controller = noteField,
+                maxLines = 4,
                 modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
             )
             OutlinedTextField(
