@@ -32,7 +32,6 @@
     <string name="theme_light">အလင်း</string>
     <string name="theme_dark">အမှောင်</string>
     <string name="language">ဘာသာစကား</string>
-    <string name="net_month">အသားတင် · %1$s</string>
     <string name="period_type">%1$s (%2$s)</string>
     <string name="balance">လက်ကျန်ငွေ</string>
     <string name="all_time">အားလုံး</string>

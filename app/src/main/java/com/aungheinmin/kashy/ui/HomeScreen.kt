@@ -3,7 +3,6 @@ package com.aungheinmin.kashy.ui
 import androidx.compose.ui.res.stringResource
 import com.aungheinmin.kashy.R
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.activity.compose.BackHandler
@@ -85,7 +84,6 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
-import java.time.format.TextStyle
 
 
 private sealed interface Overlay {
@@ -421,22 +419,25 @@ private fun BalanceHeader(state: HomeUiState, combined: CombinedTotal?, onOpenWa
     val net = state.totalIn - state.totalOut
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         val period = state.period
-        val label = if (state.isFiltered) {
+        // All time with every type is the wallet balance itself; everything else names its period and type.
+        val label = if (period == Period.All && !state.isFiltered) {
+            stringResource(R.string.balance)
+        } else {
             stringResource(
                 R.string.period_type,
                 when (period) {
                     Period.All -> stringResource(R.string.all_time)
                     is Period.Year -> period.year.toString()
-                    is Period.Month -> period.month.month.getDisplayName(TextStyle.FULL, LocalConfiguration.current.locales[0])
+                    is Period.Month -> period.month.format(rememberFormatter(R.string.pattern_month_long))
                 },
-                stringResource(if (state.typeFilter == TypeFilter.IN) R.string.cash_in else R.string.cash_out),
+                stringResource(
+                    when (state.typeFilter) {
+                        TypeFilter.ALL -> R.string.all
+                        TypeFilter.IN -> R.string.cash_in
+                        TypeFilter.OUT -> R.string.cash_out
+                    }
+                ),
             )
-        } else {
-            when (period) {
-                Period.All -> stringResource(R.string.balance)
-                is Period.Year -> stringResource(R.string.net_month, period.year.toString())
-                is Period.Month -> stringResource(R.string.net_month, period.month.format(rememberFormatter(R.string.pattern_month_long)))
-            }
         }
         Text(
             label,
