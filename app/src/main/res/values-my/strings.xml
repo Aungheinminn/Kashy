@@ -2,6 +2,9 @@
     <string name="add_entry">စာရင်းသွင်း</string>
     <string name="new_entry">စာရင်းအသစ်</string>
     <string name="edit_entry">စာရင်းပြင်ရန်</string>
+    <string name="entry_details">စာရင်း အသေးစိတ်</string>
+    <string name="edit">ပြင်မည်</string>
+    <string name="no_note">မှတ်ချက်မရှိ</string>
     <string name="amount">ပမာဏ</string>
     <string name="note">မှတ်ချက်</string>
     <string name="date">ရက်စွဲ</string>

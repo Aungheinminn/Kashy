@@ -2,6 +2,9 @@
     <string name="add_entry">記録する</string>
     <string name="new_entry">新しい記録</string>
     <string name="edit_entry">記録を編集</string>
+    <string name="entry_details">記録の詳細</string>
+    <string name="edit">編集</string>
+    <string name="no_note">メモなし</string>
     <string name="amount">金額</string>
     <string name="note">メモ</string>
     <string name="date">日付</string>
