@@ -39,6 +39,8 @@
     <string name="show_all_months">すべての月を表示</string>
     <string name="empty_all">記録はまだありません。
 ＋ をタップして入出金を記録しましょう。</string>
+    <string name="empty_year">今年の記録はありません。
+＋ をタップして入出金を記録しましょう。</string>
     <string name="wallet_balance">ウォレット残高 %1$s</string>
     <string name="previous_month">前の月</string>
     <string name="next_month">次の月</string>
