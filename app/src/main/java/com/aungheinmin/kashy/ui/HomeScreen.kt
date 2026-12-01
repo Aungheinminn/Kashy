@@ -342,7 +342,12 @@ private fun HomeTopBar(
                     Text(state.wallet?.name ?: stringResource(R.string.wallet), style = MaterialTheme.typography.titleSmall)
                     Icon(Icons.Filled.ArrowDropDown, contentDescription = stringResource(R.string.switch_wallet))
                 }
-                DropdownMenu(expanded = walletMenu, onDismissRequest = { walletMenu = false }) {
+                DropdownMenu(
+                    expanded = walletMenu,
+                    onDismissRequest = { walletMenu = false },
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                    tonalElevation = 0.dp,
+                ) {
                     state.wallets.forEach { w ->
                         DropdownMenuItem(
                             leadingIcon = { WalletIcon(w.emoji, w.currency, size = 28.dp) },
