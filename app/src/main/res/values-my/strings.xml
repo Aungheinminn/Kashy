@@ -33,7 +33,7 @@
     <string name="theme_dark">အမှောင်</string>
     <string name="language">ဘာသာစကား</string>
     <string name="net_month">အသားတင် · %1$s</string>
-    <string name="net_month_filtered">%1$s (စစ်ထုတ်ထား)</string>
+    <string name="period_type">%1$s (%2$s)</string>
     <string name="balance">လက်ကျန်ငွေ</string>
     <string name="all_time">အားလုံး</string>
     <string name="show_all_months">လအားလုံး ပြမည်</string>

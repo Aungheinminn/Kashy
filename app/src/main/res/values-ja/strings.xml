@@ -33,7 +33,7 @@
     <string name="theme_dark">ダーク</string>
     <string name="language">言語</string>
     <string name="net_month">収支 · %1$s</string>
-    <string name="net_month_filtered">収支 · %1$s（絞り込み中）</string>
+    <string name="period_type">%1$s（%2$s）</string>
     <string name="balance">残高</string>
     <string name="all_time">すべての期間</string>
     <string name="show_all_months">すべての月を表示</string>

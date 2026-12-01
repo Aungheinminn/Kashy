@@ -421,17 +421,25 @@ private fun BalanceHeader(state: HomeUiState, combined: CombinedTotal?, onOpenWa
     val net = state.totalIn - state.totalOut
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         val period = state.period
-        Text(
+        val label = if (state.isFiltered) {
+            stringResource(
+                R.string.period_type,
+                when (period) {
+                    Period.All -> stringResource(R.string.all_time)
+                    is Period.Year -> period.year.toString()
+                    is Period.Month -> period.month.month.getDisplayName(TextStyle.FULL, LocalConfiguration.current.locales[0])
+                },
+                stringResource(if (state.typeFilter == TypeFilter.IN) R.string.cash_in else R.string.cash_out),
+            )
+        } else {
             when (period) {
-                Period.All ->
-                    if (state.isFiltered) stringResource(R.string.net_month_filtered, stringResource(R.string.all_time))
-                    else stringResource(R.string.balance)
-                is Period.Year ->
-                    stringResource(if (state.isFiltered) R.string.net_month_filtered else R.string.net_month, period.year.toString())
-                is Period.Month ->
-                    if (state.isFiltered) stringResource(R.string.net_month_filtered, period.month.month.getDisplayName(TextStyle.FULL, LocalConfiguration.current.locales[0]))
-                    else stringResource(R.string.net_month, period.month.format(rememberFormatter(R.string.pattern_month_long)))
-            },
+                Period.All -> stringResource(R.string.balance)
+                is Period.Year -> stringResource(R.string.net_month, period.year.toString())
+                is Period.Month -> stringResource(R.string.net_month, period.month.format(rememberFormatter(R.string.pattern_month_long)))
+            }
+        }
+        Text(
+            label,
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
