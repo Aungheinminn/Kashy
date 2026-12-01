@@ -87,6 +87,7 @@ import java.time.ZoneId
 
 
 private sealed interface Overlay {
+    data class ViewEntry(val entry: Entry) : Overlay
     data class EditEntry(val entry: Entry) : Overlay
     data object MonthPicker : Overlay
 }
@@ -247,7 +248,7 @@ fun HomeScreen(
                         selectedIds = selectedIds,
                         onClick = { entry ->
                             if (!selecting) {
-                                overlay = Overlay.EditEntry(entry)
+                                overlay = Overlay.ViewEntry(entry)
                             } else if (entry.id in selectedIds) {
                                 selectedIds = selectedIds - entry.id
                             } else {
@@ -275,6 +276,21 @@ fun HomeScreen(
             },
             onDismiss = { overlay = null },
         )
+        is Overlay.ViewEntry -> {
+            val entry = current.entry
+            EntryDetailsSheet(
+                entry = entry,
+                wallet = state.wallet,
+                currency = state.currency,
+                onDismiss = { overlay = null },
+                onEdit = { overlay = Overlay.EditEntry(entry) },
+                onDelete = {
+                    viewModel.delete(entry)
+                    overlay = null
+                    notify(res.getString(R.string.entry_deleted), undo = { viewModel.restore(entry) })
+                },
+            )
+        }
         is Overlay.EditEntry -> {
             val existing = current.entry
             EntrySheet(
@@ -709,7 +725,7 @@ private fun EntryRow(
             Text(
                 entry.note.ifBlank { typeLabel },
                 style = MaterialTheme.typography.bodyMedium,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(

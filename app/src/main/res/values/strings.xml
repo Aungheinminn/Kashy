@@ -6,6 +6,9 @@
     <string name="add_entry">Add entry</string>
     <string name="new_entry">New entry</string>
     <string name="edit_entry">Edit entry</string>
+    <string name="entry_details">Entry details</string>
+    <string name="edit">Edit</string>
+    <string name="no_note">No note</string>
     <string name="amount">Amount</string>
     <string name="note">Note</string>
     <string name="date">Date</string>
