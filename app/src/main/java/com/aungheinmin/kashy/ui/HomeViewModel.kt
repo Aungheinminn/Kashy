@@ -30,16 +30,23 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.math.BigDecimal
+import java.time.LocalDate
+import java.time.Year
 import java.time.YearMonth
 import java.time.ZoneId
 
 enum class TypeFilter { ALL, IN, OUT }
 
+sealed interface Period {
+    data object All : Period
+    data class Year(val year: Int) : Period
+    data class Month(val month: YearMonth) : Period
+}
+
 data class HomeUiState(
     val wallets: List<WalletSummary> = emptyList(),
     val wallet: WalletSummary? = null,
-    /** Null shows every month. */
-    val month: YearMonth? = null,
+    val period: Period = Period.All,
     val typeFilter: TypeFilter = TypeFilter.ALL,
     val entries: List<Entry> = emptyList(),
 ) {
@@ -49,7 +56,7 @@ data class HomeUiState(
     val totalOut: Long get() = entries.filter { it.type == EntryType.OUT }.sumOf { it.amount }
 }
 
-private data class Filters(val month: YearMonth?, val type: TypeFilter)
+private data class Filters(val period: Period, val type: TypeFilter)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class HomeViewModel(
@@ -59,15 +66,20 @@ class HomeViewModel(
     private val entryDao: EntryDao = database.entryDao()
     private val walletDao: WalletDao = database.walletDao()
 
-    private val filters = MutableStateFlow(Filters(null, TypeFilter.ALL))
+    private val filters = MutableStateFlow(Filters(Period.All, TypeFilter.ALL))
 
-    private val monthEntries = combine(settings.walletId, filters) { id, f -> id to f.month }
-        .flatMapLatest { (id, month) ->
+    private val monthEntries = combine(settings.walletId, filters) { id, f -> id to f.period }
+        .flatMapLatest { (id, period) ->
             val zone = ZoneId.systemDefault()
+            val (from, until) = when (period) {
+                Period.All -> null to null
+                is Period.Year -> LocalDate.of(period.year, 1, 1) to LocalDate.of(period.year + 1, 1, 1)
+                is Period.Month -> period.month.atDay(1) to period.month.plusMonths(1).atDay(1)
+            }
             entryDao.observeRange(
                 walletId = id,
-                from = month?.atDay(1)?.atStartOfDay(zone)?.toInstant()?.toEpochMilli() ?: Long.MIN_VALUE,
-                until = month?.plusMonths(1)?.atDay(1)?.atStartOfDay(zone)?.toInstant()?.toEpochMilli() ?: Long.MAX_VALUE,
+                from = from?.atStartOfDay(zone)?.toInstant()?.toEpochMilli() ?: Long.MIN_VALUE,
+                until = until?.atStartOfDay(zone)?.toInstant()?.toEpochMilli() ?: Long.MAX_VALUE,
             )
         }
 
@@ -76,14 +88,19 @@ class HomeViewModel(
             HomeUiState(
                 wallets = wallets,
                 wallet = wallets.firstOrNull { it.id == id } ?: wallets.firstOrNull(),
-                month = f.month,
+                period = f.period,
                 typeFilter = f.type,
                 entries = entries.filter { e -> f.type == TypeFilter.ALL || e.type.name == f.type.name },
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
-    fun setMonth(month: YearMonth?) {
-        if (month == null || month <= YearMonth.now()) filters.value = filters.value.copy(month = month)
+    fun setPeriod(period: Period) {
+        val future = when (period) {
+            Period.All -> false
+            is Period.Year -> period.year > Year.now().value
+            is Period.Month -> period.month > YearMonth.now()
+        }
+        if (!future) filters.value = filters.value.copy(period = period)
     }
 
     fun setTypeFilter(type: TypeFilter) {
