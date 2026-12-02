@@ -36,7 +36,31 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
       - run: ./gradlew testDebugUnitTest assembleRelease -PversionName=${{ needs.version.outputs.name }} -PversionCode=${{ github.run_number }}
-      - run: mv app/build/outputs/apk/release/app-release.apk Kashy-${{ needs.version.outputs.name }}-android.apk
+      - name: Sign with the release key
+        env:
+          APK: Kashy-${{ needs.version.outputs.name }}-android.apk
+          KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          if [[ -z "$KEYSTORE_BASE64" || -z "$KEYSTORE_PASSWORD" || -z "$KEY_ALIAS" || -z "$KEY_PASSWORD" ]]; then
+            echo "::error::Release signing secrets are missing; see README."
+            exit 1
+          fi
+          tools="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          trap 'rm -f "$RUNNER_TEMP/release.jks"' EXIT
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          old=(--ks app/debug.keystore --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android)
+          new=(--ks "$RUNNER_TEMP/release.jks" --ks-key-alias "$KEY_ALIAS" --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEY_PASSWORD)
+          # Earlier releases were signed with the public debug key. The lineage proves the release key took over
+          # from it, so those installs update in place. Android 8 can't read rotation and still sees the old key.
+          "$tools/apksigner" rotate --out "$RUNNER_TEMP/lineage" --old-signer "${old[@]}" --new-signer "${new[@]}"
+          "$tools/zipalign" -f 4 app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/aligned.apk"
+          "$tools/apksigner" sign "${old[@]}" --next-signer "${new[@]}" \
+            --lineage "$RUNNER_TEMP/lineage" --rotation-min-sdk-version 28 \
+            --out "$APK" "$RUNNER_TEMP/aligned.apk"
+          "$tools/apksigner" verify --verbose --print-certs "$APK"
       - uses: actions/upload-artifact@v4
         with:
           name: android

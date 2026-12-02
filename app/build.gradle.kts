@@ -20,8 +20,8 @@ android {
     }
 
     signingConfigs {
-        // Committed so every CI build is signed with the same key; otherwise each
-        // build gets a fresh key and updating the app forces an uninstall, wiping local data.
+        // Committed, so it is public: only debug builds are signed with it alone. The release workflow
+        // keeps it as the first key in a rotation lineage so installs signed with it can still update.
         getByName("debug") {
             storeFile = file("debug.keystore")
             storePassword = "android"
@@ -32,8 +32,7 @@ android {
 
     buildTypes {
         release {
-            // Same committed key as debug builds, so a release APK installs over a CI build without wiping data.
-            signingConfig = signingConfigs.getByName("debug")
+            // Left unsigned here; the release workflow signs it with the private key from repository secrets.
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
@@ -42,6 +41,10 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
     }
 
     buildFeatures {
@@ -79,4 +82,6 @@ dependencies {
     testImplementation(libs.junit)
     // Android's org.json is a stub in local unit tests; this is the real implementation.
     testImplementation(libs.org.json)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
 }
