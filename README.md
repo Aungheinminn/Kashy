@@ -42,7 +42,13 @@ gh secret set RELEASE_KEY_PASSWORD
 keytool -list -v -keystore kashy-release.jks -alias kashy | grep SHA1
 ```
 
-Keep `kashy-release.jks` and its password somewhere safe outside the repo. If it is lost, no future release can update existing installs.
+Locally the key lives in `release-key/`, which is git-ignored. After cloning, turn on the hook that refuses to commit key files even when staged with `git add -f`:
+
+```sh
+git config core.hooksPath .githooks
+```
+
+Keep a copy of the key and its password somewhere off this machine too. If it is lost, no future release can update existing installs.
 
 ## Google Drive setup
 
