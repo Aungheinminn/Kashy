@@ -15,6 +15,12 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
+      - name: Check no signing key is committed
+        run: |
+          if git ls-files | grep -E '(^|/)release-key/|\.(p12|jks|keystore|pk8|pem)$' | grep -vx 'app/debug.keystore'; then
+            echo "::error::Signing key files are committed. Remove them and rotate the key."
+            exit 1
+          fi
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
