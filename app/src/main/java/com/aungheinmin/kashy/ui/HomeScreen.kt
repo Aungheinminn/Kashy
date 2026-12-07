@@ -248,7 +248,7 @@ fun HomeScreen(
                         selectedIds = selectedIds,
                         onClick = { entry ->
                             if (!selecting) {
-                                overlay = Overlay.ViewEntry(entry)
+                                overlay = if (SHOW_ENTRY_DETAILS) Overlay.ViewEntry(entry) else Overlay.EditEntry(entry)
                             } else if (entry.id in selectedIds) {
                                 selectedIds = selectedIds - entry.id
                             } else {
@@ -615,6 +615,8 @@ private fun Toolbar(
     }
 }
 
+private const val SHOW_MONTH_TOTAL = false
+
 @Composable
 private fun MonthHeader(month: YearMonth, entries: List<Entry>, currency: Currency) {
     val cash = LocalCashColors.current
@@ -632,17 +634,21 @@ private fun MonthHeader(month: YearMonth, entries: List<Entry>, currency: Curren
             fontWeight = FontWeight.Bold,
             modifier = Modifier.weight(1f),
         )
-        AmountText(
-            full = formatSigned(net, currency),
-            short = formatShortSigned(net, currency),
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.SemiBold,
-            color = if (net >= 0) cash.cashIn else cash.cashOut,
-        )
+        if (SHOW_MONTH_TOTAL) {
+            AmountText(
+                full = formatSigned(net, currency),
+                short = formatShortSigned(net, currency),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = if (net >= 0) cash.cashIn else cash.cashOut,
+            )
+        }
     }
 }
 
 private const val SHOW_DAY_TOTAL = false
+
+private const val SHOW_ENTRY_DETAILS = false
 
 @Composable
 private fun DayGroup(
