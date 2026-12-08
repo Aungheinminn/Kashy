@@ -60,6 +60,45 @@ class KashyDatabaseMigrationTest {
     }
 
     @Test
+    fun migratingFromVersion3DropsEntriesWithoutAWallet() {
+        SQLiteDatabase.openOrCreateDatabase(context.getDatabasePath(NAME).apply { parentFile?.mkdirs() }, null).use { db ->
+            db.execSQL(
+                "CREATE TABLE wallets (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "name TEXT NOT NULL, emoji TEXT NOT NULL, currency TEXT NOT NULL)"
+            )
+            db.execSQL(
+                "CREATE TABLE entries (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, type TEXT NOT NULL, " +
+                    "amount INTEGER NOT NULL, note TEXT NOT NULL, timestamp INTEGER NOT NULL, walletId INTEGER NOT NULL DEFAULT 1)"
+            )
+            db.execSQL("CREATE INDEX index_entries_walletId ON entries (walletId)")
+            db.execSQL("INSERT INTO wallets (id, name, emoji, currency) VALUES (1, 'Cash', '💵', 'MMK')")
+            db.execSQL("INSERT INTO entries (type, amount, note, timestamp, walletId) VALUES ('IN', 100, 'Kept', 1000, 1)")
+            db.execSQL("INSERT INTO entries (type, amount, note, timestamp, walletId) VALUES ('OUT', 100, 'Orphan', 2000, 99)")
+            db.version = 3
+        }
+
+        val migrated = KashyDatabase.create(context).also { database = it }
+        val notes = runBlocking { migrated.entryDao().getAll().map { it.note } }
+        assertEquals(listOf("Kept"), notes)
+    }
+
+    @Test
+    fun deletingAWalletDeletesItsEntries() {
+        val db = KashyDatabase.create(context).also { database = it }
+        runBlocking {
+            val savings = db.walletDao().insert(Wallet(name = "Savings", emoji = "🏦", currency = Currency.MMK))
+            db.entryDao().insertAll(
+                listOf(
+                    Entry(type = EntryType.IN, amount = 100, note = "Cash entry", timestamp = 1000, walletId = 1),
+                    Entry(type = EntryType.IN, amount = 100, note = "Savings entry", timestamp = 2000, walletId = savings),
+                )
+            )
+            db.walletDao().delete(savings)
+            assertEquals(listOf("Cash entry"), db.entryDao().getAll().map { it.note })
+        }
+    }
+
+    @Test
     fun freshInstallStartsWithOneWallet() {
         val created = KashyDatabase.create(context).also { database = it }
         val wallets = runBlocking { created.walletDao().getAll() }
