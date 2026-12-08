@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -122,7 +120,7 @@ fun EntrySheet(
                 readOnly = true,
                 enabled = false,
                 label = { Text(stringResource(R.string.date)) },
-                trailingIcon = { Icon(Icons.Filled.CalendarMonth, contentDescription = null) },
+                trailingIcon = { Icon(KashyIcons.CalendarMonth, contentDescription = null) },
                 colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
                     disabledTextColor = MaterialTheme.colorScheme.onSurface,
                     disabledBorderColor = MaterialTheme.colorScheme.outline,
