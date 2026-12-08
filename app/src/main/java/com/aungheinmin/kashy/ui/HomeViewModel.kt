@@ -1,35 +1,31 @@
 package com.aungheinmin.kashy.ui
 
-import androidx.room.withTransaction
-import com.aungheinmin.kashy.data.AmountStyle
-import com.aungheinmin.kashy.data.AppLanguage
-import com.aungheinmin.kashy.data.Backup
-import com.aungheinmin.kashy.data.ExchangeRates
-import com.aungheinmin.kashy.data.KashyDatabase
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import androidx.room.withTransaction
 import com.aungheinmin.kashy.KashyApp
 import com.aungheinmin.kashy.data.Currency
 import com.aungheinmin.kashy.data.Entry
-import com.aungheinmin.kashy.data.EntryDao
 import com.aungheinmin.kashy.data.EntryType
+import com.aungheinmin.kashy.data.ExchangeRates
+import com.aungheinmin.kashy.data.KashyDatabase
 import com.aungheinmin.kashy.data.Settings
-import com.aungheinmin.kashy.data.ThemeMode
 import com.aungheinmin.kashy.data.Wallet
-import com.aungheinmin.kashy.data.WalletDao
 import com.aungheinmin.kashy.data.WalletSummary
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.math.BigDecimal
+import java.time.Instant
 import java.time.LocalDate
 import java.time.Year
 import java.time.YearMonth
@@ -43,6 +39,10 @@ sealed interface Period {
     data class Month(val month: YearMonth) : Period
 }
 
+data class DayEntries(val day: LocalDate, val entries: List<Entry>)
+
+data class MonthEntries(val month: YearMonth, val days: List<DayEntries>, val net: Long)
+
 data class HomeUiState(
     val wallets: List<WalletSummary> = emptyList(),
     val wallet: WalletSummary? = null,
@@ -52,9 +52,21 @@ data class HomeUiState(
 ) {
     val currency: Currency get() = wallet?.currency ?: Currency.MMK
     val isFiltered: Boolean get() = typeFilter != TypeFilter.ALL
-    val totalIn: Long get() = entries.filter { it.type == EntryType.IN }.sumOf { it.amount }
-    val totalOut: Long get() = entries.filter { it.type == EntryType.OUT }.sumOf { it.amount }
+    val totalIn: Long = entries.sumOf { if (it.type == EntryType.IN) it.amount else 0L }
+    val totalOut: Long = entries.sumOf { if (it.type == EntryType.OUT) it.amount else 0L }
+
+    /** [entries] grouped for the list, newest first, worked out once per change rather than on every frame. */
+    val months: List<MonthEntries> = groupByMonth(entries, ZoneId.systemDefault())
 }
+
+internal fun groupByMonth(entries: List<Entry>, zone: ZoneId): List<MonthEntries> =
+    entries
+        .groupBy { Instant.ofEpochMilli(it.timestamp).atZone(zone).toLocalDate() }
+        .map { (day, dayEntries) -> DayEntries(day, dayEntries) }
+        .groupBy { YearMonth.from(it.day) }
+        .map { (month, days) ->
+            MonthEntries(month, days, days.sumOf { d -> d.entries.sumOf { if (it.type == EntryType.IN) it.amount else -it.amount } })
+        }
 
 private data class Filters(val period: Period, val type: TypeFilter)
 
@@ -63,12 +75,12 @@ class HomeViewModel(
     private val database: KashyDatabase,
     private val settings: Settings,
 ) : ViewModel() {
-    private val entryDao: EntryDao = database.entryDao()
-    private val walletDao: WalletDao = database.walletDao()
+    private val entryDao = database.entryDao()
+    private val walletDao = database.walletDao()
 
     private val filters = MutableStateFlow(Filters(Period.All, TypeFilter.ALL))
 
-    private val monthEntries = combine(settings.walletId, filters) { id, f -> id to f.period }
+    private val periodEntries = combine(settings.walletId, filters) { id, f -> id to f.period }
         .flatMapLatest { (id, period) ->
             val zone = ZoneId.systemDefault()
             val (from, until) = when (period) {
@@ -84,7 +96,7 @@ class HomeViewModel(
         }
 
     val uiState: StateFlow<HomeUiState> =
-        combine(walletDao.observeSummaries(), settings.walletId, filters, monthEntries) { wallets, id, f, entries ->
+        combine(walletDao.observeSummaries(), settings.walletId, filters, periodEntries) { wallets, id, f, entries ->
             HomeUiState(
                 wallets = wallets,
                 wallet = wallets.firstOrNull { it.id == id } ?: wallets.firstOrNull(),
@@ -92,7 +104,13 @@ class HomeViewModel(
                 typeFilter = f.type,
                 entries = entries.filter { e -> f.type == TypeFilter.ALL || e.type.name == f.type.name },
             )
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
+        }
+            .flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
+
+    val rates: StateFlow<ExchangeRates> = settings.rates
+
+    val totalCurrency: StateFlow<Currency> = settings.totalCurrency
 
     fun setPeriod(period: Period) {
         val future = when (period) {
@@ -109,81 +127,6 @@ class HomeViewModel(
 
     fun selectWallet(id: Long) = settings.setWalletId(id)
 
-    fun setThemeMode(mode: ThemeMode) = settings.setThemeMode(mode)
-
-    fun setLanguage(language: AppLanguage) = settings.setLanguage(language)
-
-    fun setShortAmounts(enabled: Boolean) = settings.setShortAmounts(enabled)
-
-    fun setAmountStyle(style: AmountStyle) = settings.setAmountStyle(style)
-
-    val rates: StateFlow<ExchangeRates> = settings.rates
-
-    val totalCurrency: StateFlow<Currency> = settings.totalCurrency
-
-    fun setTotalCurrency(currency: Currency) = settings.setTotalCurrency(currency)
-
-    val driveAccount: StateFlow<String?> = settings.driveAccount
-
-    fun setDriveAccount(email: String?) = settings.setDriveAccount(email)
-
-    /** Sets the rate shown on [currency]'s row; returns false when the other rate it depends on is missing. */
-    fun setRate(currency: Currency, value: BigDecimal): Boolean {
-        val updated = settings.rates.value.withPair(currency, settings.totalCurrency.value, value) ?: return false
-        settings.setRates(updated)
-        return true
-    }
-
-    fun updateWallet(id: Long, name: String, emoji: String) {
-        viewModelScope.launch { walletDao.updateDetails(id, name, emoji) }
-    }
-
-    /** Deletes the wallet and its entries. The last wallet is kept so there is always one to add entries to. */
-    fun deleteWallet(id: Long) {
-        viewModelScope.launch {
-            val remaining = database.withTransaction {
-                if (walletDao.getAll().size <= 1) return@withTransaction null
-                entryDao.deleteForWallet(id)
-                walletDao.delete(id)
-                walletDao.getAll()
-            } ?: return@launch
-            if (remaining.none { it.id == settings.walletId.value }) settings.setWalletId(remaining.first().id)
-        }
-    }
-
-    suspend fun exportBackup(): Backup = database.withTransaction { Backup(walletDao.getAll(), entryDao.getAll()) }
-
-    /**
-     * Adds [backup] to the current data, or replaces it when [replace] is set. Wallets with the same name and
-     * currency are merged, and entries identical to one already saved are skipped. Returns how many entries were added.
-     */
-    suspend fun importBackup(backup: Backup, replace: Boolean): Int = database.withTransaction {
-        if (replace) {
-            entryDao.deleteAll()
-            walletDao.deleteAll()
-        }
-        val existing = walletDao.getAll()
-        val walletIds = backup.wallets.associate { w ->
-            val match = existing.firstOrNull { it.name == w.name && it.currency == w.currency }
-            w.id to (match?.id ?: walletDao.insert(w.copy(id = 0)))
-        }
-        val seen = entryDao.getAll().mapTo(HashSet()) { it.copy(id = 0) }
-        val fresh = backup.entries
-            .map { it.copy(id = 0, walletId = walletIds.getValue(it.walletId)) }
-            .filter { seen.add(it) }
-        entryDao.insertAll(fresh)
-
-        var wallets = walletDao.getAll()
-        if (wallets.isEmpty()) {
-            walletDao.insert(Wallet(name = "Cash", emoji = "💵", currency = Currency.MMK))
-            wallets = walletDao.getAll()
-        }
-        if (replace || wallets.none { it.id == settings.walletId.value }) {
-            settings.setWalletId(walletIds.values.firstOrNull() ?: wallets.first().id)
-        }
-        fresh.size
-    }
-
     fun createWallet(name: String, emoji: String, currency: Currency) {
         viewModelScope.launch {
             val id = walletDao.insert(Wallet(name = name, emoji = emoji, currency = currency))
@@ -191,11 +134,35 @@ class HomeViewModel(
         }
     }
 
+    fun updateWallet(id: Long, name: String, emoji: String) {
+        viewModelScope.launch { walletDao.updateDetails(id, name, emoji) }
+    }
+
+    /** Deletes the wallet and, through the foreign key, its entries. The last wallet is kept so there is always one to add entries to. */
+    fun deleteWallet(id: Long) {
+        viewModelScope.launch {
+            val remaining = database.withTransaction {
+                if (walletDao.getAll().size <= 1) return@withTransaction null
+                walletDao.delete(id)
+                walletDao.getAll()
+            } ?: return@launch
+            if (remaining.none { it.id == settings.walletId.value }) settings.setWalletId(remaining.first().id)
+        }
+    }
+
     fun save(existing: Entry?, type: EntryType, amount: Long, note: String, timestamp: Long) {
-        val walletId = uiState.value.wallet?.id ?: return
-        val entry = existing?.copy(type = type, amount = amount, note = note, timestamp = timestamp)
-            ?: Entry(type = type, amount = amount, note = note, timestamp = timestamp, walletId = walletId)
-        viewModelScope.launch { entryDao.upsert(entry) }
+        viewModelScope.launch {
+            val entry = existing?.copy(type = type, amount = amount, note = note, timestamp = timestamp)
+                ?: Entry(type = type, amount = amount, note = note, timestamp = timestamp, walletId = currentWalletId())
+            entryDao.upsert(entry)
+        }
+    }
+
+    /** Read from the database rather than [uiState], which is still empty right after a cold start. */
+    private suspend fun currentWalletId(): Long {
+        val ids = walletDao.getAll().map { it.id }
+        val selected = settings.walletId.value
+        return if (selected in ids) selected else ids.first()
     }
 
     fun delete(entry: Entry) {

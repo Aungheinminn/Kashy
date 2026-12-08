@@ -2,7 +2,9 @@ package com.aungheinmin.kashy.data
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertFalse
 import org.junit.Test
+import java.io.ByteArrayInputStream
 import java.time.ZoneId
 
 class BackupCodecTest {
@@ -53,5 +55,31 @@ class BackupCodecTest {
         assertThrows(IllegalArgumentException::class.java) { BackupCodec.decode("{\"hello\": 1}", zone) }
         assertThrows(IllegalArgumentException::class.java) { BackupCodec.decode("name,age\nbob,3\n", zone) }
         assertThrows(IllegalArgumentException::class.java) { BackupCodec.decode("type,amount,date\nout,12.5,2026-11-25\n", zone) }
+    }
+
+    @Test
+    fun csvKeepsFormulasAsTextAndReadsThemBack() {
+        val notes = listOf("=HYPERLINK(\"http://x\")", "+95 9 123", "-500 refund", "@home", "'quoted", "plain")
+        val risky = Backup(
+            wallets = listOf(Wallet(id = 1, name = "=SUM(A1)", emoji = "", currency = Currency.MMK)),
+            entries = notes.mapIndexed { i, note ->
+                Entry(type = EntryType.OUT, amount = 100, note = note, timestamp = 1_764_000_000_000 + i, walletId = 1)
+            },
+        )
+        val text = BackupCodec.encode(risky, BackupFormat.CSV, zone)
+        val cells = BackupCodec.parseCsv(text.removePrefix("\uFEFF")).drop(1).flatMap { listOf(it[1], it[5]) }
+        assertFalse(cells.any { it.first() in "=+-@" })
+
+        val (decoded, _) = BackupCodec.decode(text, zone)
+        assertEquals(listOf("=SUM(A1)"), decoded.wallets.map { it.name })
+        assertEquals(notes, decoded.entries.map { it.note })
+    }
+
+    @Test
+    fun readTextStopsAtTheLimit() {
+        assertEquals("hello", BackupCodec.readText(ByteArrayInputStream("hello".toByteArray()), limit = 5))
+        assertThrows(IllegalArgumentException::class.java) {
+            BackupCodec.readText(ByteArrayInputStream(ByteArray(6)), limit = 5)
+        }
     }
 }

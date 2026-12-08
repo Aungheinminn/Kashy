@@ -22,6 +22,7 @@ import com.aungheinmin.kashy.ui.CreateWalletScreen
 import com.aungheinmin.kashy.ui.HomeScreen
 import com.aungheinmin.kashy.ui.HomeViewModel
 import com.aungheinmin.kashy.ui.SettingsScreen
+import com.aungheinmin.kashy.ui.SettingsViewModel
 import com.aungheinmin.kashy.ui.amountStyle
 import com.aungheinmin.kashy.ui.LocalShortAmounts
 import com.aungheinmin.kashy.ui.WalletsScreen
@@ -61,7 +62,7 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(language) { if (language != startLanguage) recreate() }
             KashyTheme(mode = themeMode) {
                 CompositionLocalProvider(LocalShortAmounts provides shortAmounts) {
-                    val viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory)
+                    val homeViewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory)
                     var stack by rememberSaveable { mutableStateOf(listOf(Screen.HOME)) }
                     val push = { s: Screen -> stack = stack + s }
                     val pop = { stack = stack.dropLast(1) }
@@ -69,13 +70,13 @@ class MainActivity : ComponentActivity() {
 
                     when (stack.last()) {
                         Screen.HOME -> HomeScreen(
-                            viewModel = viewModel,
+                            viewModel = homeViewModel,
                             onOpenWallets = { push(Screen.WALLETS) },
                             onCreateWallet = { push(Screen.CREATE_WALLET) },
                             onOpenSettings = { push(Screen.SETTINGS) },
                         )
                         Screen.SETTINGS -> SettingsScreen(
-                            viewModel = viewModel,
+                            viewModel = viewModel(factory = SettingsViewModel.Factory),
                             themeMode = themeMode,
                             language = language,
                             style = style,
@@ -83,7 +84,7 @@ class MainActivity : ComponentActivity() {
                             onOpenWallets = { push(Screen.WALLETS) },
                         )
                         Screen.WALLETS -> WalletsScreen(
-                            viewModel = viewModel,
+                            viewModel = homeViewModel,
                             onBack = pop,
                             onCreateWallet = { push(Screen.CREATE_WALLET) },
                             onOpenRates = { stack = listOf(Screen.HOME, Screen.SETTINGS) },
@@ -91,7 +92,7 @@ class MainActivity : ComponentActivity() {
                         Screen.CREATE_WALLET -> CreateWalletScreen(
                             onClose = pop,
                             onCreate = { name, emoji, currency ->
-                                viewModel.createWallet(name, emoji, currency)
+                                homeViewModel.createWallet(name, emoji, currency)
                                 stack = listOf(Screen.HOME)
                             },
                         )

@@ -2,6 +2,8 @@ package com.aungheinmin.kashy.data
 
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.Instant
@@ -24,6 +26,27 @@ object BackupCodec {
     private const val APP = "kashy"
     private const val VERSION = 1
     private val CSV_HEADER = listOf("date", "wallet", "currency", "type", "amount", "note")
+
+    /** Far above any real backup; stops a wrong file (a video, say) from being read whole into memory. */
+    const val MAX_IMPORT_BYTES = 32L * 1024 * 1024
+
+    /** Characters that make Excel and Google Sheets read a cell as a formula. */
+    private val FORMULA_START = charArrayOf('=', '+', '-', '@', '\t', '\r')
+
+    /** Reads [input] as UTF-8, or throws [IllegalArgumentException] past [MAX_IMPORT_BYTES]. */
+    fun readText(input: InputStream, limit: Long = MAX_IMPORT_BYTES): String {
+        val out = ByteArrayOutputStream()
+        val buffer = ByteArray(64 * 1024)
+        var total = 0L
+        while (true) {
+            val n = input.read(buffer)
+            if (n < 0) break
+            total += n
+            require(total <= limit) { "File too large" }
+            out.write(buffer, 0, n)
+        }
+        return out.toByteArray().decodeToString()
+    }
 
     fun encode(backup: Backup, format: BackupFormat, zone: ZoneId, now: Long = System.currentTimeMillis()): String =
         when (format) {
@@ -104,16 +127,25 @@ object BackupCodec {
             val wallet = wallets.getValue(e.walletId)
             listOf(
                 Instant.ofEpochMilli(e.timestamp).atZone(zone).truncatedTo(ChronoUnit.SECONDS).format(dateFormat),
-                wallet.name,
+                neutralize(wallet.name),
                 wallet.currency.name,
                 e.type.name.lowercase(),
                 BigDecimal.valueOf(e.amount, 2).setScale(wallet.currency.decimals, RoundingMode.HALF_UP).toPlainString(),
-                e.note,
+                neutralize(e.note),
             )
         }
         // The BOM makes Excel read the file as UTF-8, so Burmese and Japanese notes show correctly.
         return "﻿" + (listOf(CSV_HEADER) + rows).joinToString("\r\n") { row -> row.joinToString(",") { csvField(it) } } + "\r\n"
     }
+
+    /**
+     * A note like "=HYPERLINK(...)" would run as a formula once the CSV is opened in a spreadsheet, or uploaded to
+     * Drive, which turns it into a Google Sheet. A leading apostrophe makes it plain text; [restore] drops it on import.
+     */
+    private fun neutralize(text: String): String =
+        if (text.isNotEmpty() && (text[0] in FORMULA_START || text[0] == '\'')) "'$text" else text
+
+    private fun restore(text: String): String = if (text.startsWith("'")) text.substring(1) else text
 
     private fun csvField(value: String): String =
         if (value.any { it == ',' || it == '"' || it == '\n' || it == '\r' }) "\"" + value.replace("\"", "\"\"") + "\"" else value
@@ -139,12 +171,12 @@ object BackupCodec {
                 Currency.entries.firstOrNull { it.name.equals(c, ignoreCase = true) }
                     ?: throw IllegalArgumentException("Row $line: unknown currency $c")
             }
-            val name = cell(walletName).ifEmpty { "Imported" }
+            val name = restore(cell(walletName)).ifEmpty { "Imported" }
             val wallet = wallets.getOrPut(name to cur) { Wallet(id = wallets.size + 1L, name = name, emoji = "", currency = cur) }
             Entry(
                 type = parseType(cell(type)) ?: throw IllegalArgumentException("Row $line: type must be in or out"),
                 amount = parseMinor(cell(amount), cur) ?: throw IllegalArgumentException("Row $line: bad amount"),
-                note = cell(note),
+                note = restore(cell(note)),
                 timestamp = parseTime(cell(date), zone) ?: throw IllegalArgumentException("Row $line: bad date"),
                 walletId = wallet.id,
             )
