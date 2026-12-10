@@ -21,6 +21,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.material3.HorizontalDivider
 import com.aungheinmin.kashy.data.AmountChange
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -87,93 +89,100 @@ fun EntrySheet(
     var amountFocused by remember { mutableStateOf(false) }
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(
-            Modifier
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 16.dp)
-                .verticalScroll(rememberScrollState())
-                .imePadding(),
-        ) {
-            Text(stringResource(if (initial == null) R.string.new_entry else R.string.edit_entry), style = MaterialTheme.typography.titleMedium)
-            SegmentedChoice(
-                options = listOf(EntryType.IN, EntryType.OUT),
-                selected = type,
-                label = { if (it == EntryType.IN) cashIn else cashOut },
-                onSelect = {
-                    type = it
-                    if (amountFocused) amountField.showKeyboard()
-                },
-                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-                selectedColors = {
-                    if (it == EntryType.IN) cash.cashInBg to cash.cashIn else cash.cashOutBg to cash.cashOut
-                },
-            )
-            NativeTextField(
-                value = amountText,
-                onValueChange = { amountText = it },
-                label = stringResource(R.string.amount),
-                suffix = currency.name,
-                isError = amountText.isNotEmpty() && amount == null,
-                supportingText = if (amountText.isNotEmpty() && amount == null && currency.decimals == 0) {
-                    stringResource(R.string.whole_numbers_only, stringResource(currency.label))
-                } else null,
-                inputType = if (currency.decimals == 0) InputType.TYPE_CLASS_NUMBER
-                else InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL,
-                imeAction = EditorInfo.IME_ACTION_NEXT,
-                onImeAction = noteField::focus,
-                controller = amountField,
-                onFocusChange = { amountFocused = it },
-                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-            )
-            if (initial != null) {
-                if (changes.isEmpty()) NoAmountHistory()
-                else AmountHistoryButton(changes.last().amount, changes.size, currency) { showingHistory = true }
-            }
-            NativeTextField(
-                value = note,
-                onValueChange = { note = it },
-                label = stringResource(R.string.note),
-                inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES,
-                controller = noteField,
-                maxLines = 4,
-                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-            )
-            OutlinedTextField(
-                value = Instant.ofEpochMilli(timestamp).atZone(zone).format(dateFormat),
-                onValueChange = {},
-                readOnly = true,
-                enabled = false,
-                label = { Text(stringResource(R.string.date)) },
-                trailingIcon = { Icon(KashyIcons.CalendarMonth, contentDescription = null) },
-                colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
-                    disabledTextColor = MaterialTheme.colorScheme.onSurface,
-                    disabledBorderColor = MaterialTheme.colorScheme.outline,
-                    disabledLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    disabledTrailingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                ),
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp).clickable { pickingDate = true },
-            )
-            if (initial != null && changes.isNotEmpty()) {
-                // Offers the amount before the last edit, and once the form holds anything else, the saved amount back.
-                val backToSaved = amount != initial.amount
-                val target = if (backToSaved) initial.amount else changes.last().amount
-                OutlinedButton(
-                    onClick = { amountText = minorToInput(target, currency) },
-                    modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
-                ) {
-                    Icon(if (backToSaved) KashyIcons.Redo else KashyIcons.Undo, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.switch_back_to, formatMoney(target, currency)))
+        val hasHistory = initial != null && changes.isNotEmpty()
+        Column(Modifier.imePadding()) {
+            // Only the fields scroll, so a long note never pushes Save and Delete off the sheet.
+            Column(
+                Modifier
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp),
+            ) {
+                Text(stringResource(if (initial == null) R.string.new_entry else R.string.edit_entry), style = MaterialTheme.typography.titleMedium)
+                SegmentedChoice(
+                    options = listOf(EntryType.IN, EntryType.OUT),
+                    selected = type,
+                    label = { if (it == EntryType.IN) cashIn else cashOut },
+                    onSelect = {
+                        type = it
+                        if (amountFocused) amountField.showKeyboard()
+                    },
+                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                    selectedColors = {
+                        if (it == EntryType.IN) cash.cashInBg to cash.cashIn else cash.cashOutBg to cash.cashOut
+                    },
+                )
+                NativeTextField(
+                    value = amountText,
+                    onValueChange = { amountText = it },
+                    label = stringResource(R.string.amount),
+                    suffix = currency.name,
+                    isError = amountText.isNotEmpty() && amount == null,
+                    supportingText = if (amountText.isNotEmpty() && amount == null && currency.decimals == 0) {
+                        stringResource(R.string.whole_numbers_only, stringResource(currency.label))
+                    } else null,
+                    inputType = if (currency.decimals == 0) InputType.TYPE_CLASS_NUMBER
+                    else InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL,
+                    imeAction = EditorInfo.IME_ACTION_NEXT,
+                    onImeAction = noteField::focus,
+                    controller = amountField,
+                    onFocusChange = { amountFocused = it },
+                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                )
+                if (initial != null) {
+                    if (changes.isEmpty()) NoAmountHistory()
+                    else AmountHistoryButton(changes.last().amount, changes.size, currency) { showingHistory = true }
                 }
+                NativeTextField(
+                    value = note,
+                    onValueChange = { note = it },
+                    label = stringResource(R.string.note),
+                    inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES,
+                    controller = noteField,
+                    // No preview screen shows the note any more, so the form shows all of it.
+                    maxLines = Int.MAX_VALUE,
+                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                )
+                OutlinedTextField(
+                    value = Instant.ofEpochMilli(timestamp).atZone(zone).format(dateFormat),
+                    onValueChange = {},
+                    readOnly = true,
+                    enabled = false,
+                    label = { Text(stringResource(R.string.date)) },
+                    trailingIcon = { Icon(KashyIcons.CalendarMonth, contentDescription = null) },
+                    colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                        disabledTextColor = MaterialTheme.colorScheme.onSurface,
+                        disabledBorderColor = MaterialTheme.colorScheme.outline,
+                        disabledLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        disabledTrailingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    ),
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp).clickable { pickingDate = true },
+                )
             }
-            Button(
-                onClick = { amount?.let { onSave(type, it, note.trim(), timestamp) } },
-                enabled = amount != null,
-                modifier = Modifier.fillMaxWidth().padding(top = if (initial != null && changes.isNotEmpty()) 8.dp else 16.dp),
-            ) { Text(stringResource(R.string.save)) }
-            if (onDelete != null) {
-                OutlinedButton(onClick = onDelete, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                    Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(top = 12.dp))
+            Column(Modifier.padding(horizontal = 20.dp).padding(top = 12.dp, bottom = 16.dp)) {
+                if (initial != null && changes.isNotEmpty()) {
+                    // Offers the amount before the last edit, and once the form holds anything else, the saved amount back.
+                    val backToSaved = amount != initial.amount
+                    val target = if (backToSaved) initial.amount else changes.last().amount
+                    OutlinedButton(
+                        onClick = { amountText = minorToInput(target, currency) },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Icon(if (backToSaved) KashyIcons.Redo else KashyIcons.Undo, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.switch_back_to, formatMoney(target, currency)))
+                    }
+                }
+                Button(
+                    onClick = { amount?.let { onSave(type, it, note.trim(), timestamp) } },
+                    enabled = amount != null,
+                    modifier = Modifier.fillMaxWidth().padding(top = if (hasHistory) 8.dp else 0.dp),
+                ) { Text(stringResource(R.string.save)) }
+                if (onDelete != null) {
+                    OutlinedButton(onClick = onDelete, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                        Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)
+                    }
                 }
             }
         }
@@ -225,6 +234,7 @@ private fun AmountHistoryButton(lastAmount: Long, edits: Int, currency: Currency
     val colors = MaterialTheme.colorScheme
     Row(
         Modifier
+            .fillMaxWidth()
             .padding(top = 8.dp)
             .clip(CircleShape)
             .background(colors.background)
@@ -235,15 +245,19 @@ private fun AmountHistoryButton(lastAmount: Long, edits: Int, currency: Currency
         horizontalArrangement = Arrangement.spacedBy(7.dp),
     ) {
         Icon(KashyIcons.History, contentDescription = null, modifier = Modifier.size(20.dp))
-        Text(stringResource(R.string.amount_was), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+        Text(stringResource(R.string.amount_was), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, maxLines = 1)
         Text(
             formatMoney(lastAmount, currency),
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.SemiBold,
             textDecoration = TextDecoration.LineThrough,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
         )
         Text(
             pluralStringResource(R.plurals.amount_edit_count, edits, edits),
+            maxLines = 1,
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.SemiBold,
             color = colors.primary,
