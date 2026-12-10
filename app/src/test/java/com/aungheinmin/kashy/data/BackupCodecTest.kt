@@ -41,6 +41,31 @@ class BackupCodecTest {
         assertEquals(listOf("Cash", "Savings, USD"), decoded.entries.map { byWallet.getValue(it.walletId) })
     }
 
+    private val withHistory = backup.copy(
+        amountHistory = mapOf(
+            1 to listOf(
+                AmountChange(entryId = 0, amount = 100_000, changedAt = 1_764_050_000_000),
+                AmountChange(entryId = 0, amount = 110_025, changedAt = 1_764_060_000_000),
+            ),
+        ),
+    )
+
+    @Test
+    fun jsonKeepsAmountHistory() {
+        val (decoded, _) = BackupCodec.decode(BackupCodec.encode(withHistory, BackupFormat.JSON, zone), zone)
+        assertEquals(withHistory, decoded)
+    }
+
+    @Test
+    fun csvKeepsAmountHistory() {
+        val text = BackupCodec.encode(withHistory, BackupFormat.CSV, zone)
+        val (decoded, _) = BackupCodec.decode(text, zone)
+        assertEquals(
+            mapOf(1 to listOf(100_000L to 1_764_050_000_000L, 110_025L to 1_764_060_000_000L)),
+            decoded.amountHistory.mapValues { (_, c) -> c.map { it.amount to it.changedAt } },
+        )
+    }
+
     @Test
     fun csvAcceptsHandWrittenRows() {
         val text = "Type,Amount,Date,Note\nout,\"12,000\",2026-11-25 12:30,Taxi\nIN,5000,2026-11-24,\n"

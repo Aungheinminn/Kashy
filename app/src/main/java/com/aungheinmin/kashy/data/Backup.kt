@@ -14,8 +14,16 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 
-/** Wallets and entries read from or written to a file. Each entry's walletId points at a wallet id inside the same backup. */
-data class Backup(val wallets: List<Wallet>, val entries: List<Entry>)
+/**
+ * Wallets and entries read from or written to a file. Each entry's walletId points at a wallet id inside the same
+ * backup. [amountHistory] maps an index into [entries] to that entry's earlier amounts, oldest first; their entryId
+ * is meaningless here and is filled in when the entry is saved.
+ */
+data class Backup(
+    val wallets: List<Wallet>,
+    val entries: List<Entry>,
+    val amountHistory: Map<Int, List<AmountChange>> = emptyMap(),
+)
 
 enum class BackupFormat(val extension: String, val mimeType: String) {
     JSON("json", "application/json"),
@@ -25,12 +33,14 @@ enum class BackupFormat(val extension: String, val mimeType: String) {
 object BackupCodec {
     private const val APP = "kashy"
     private const val VERSION = 1
-    private val CSV_HEADER = listOf("date", "wallet", "currency", "type", "amount", "note")
+    private val CSV_HEADER = listOf("date", "wallet", "currency", "type", "amount", "note", "earlier_amounts")
 
     /** Far above any real backup; stops a wrong file (a video, say) from being read whole into memory. */
     const val MAX_IMPORT_BYTES = 32L * 1024 * 1024
 
     /** Characters that make Excel and Google Sheets read a cell as a formula. */
+    private const val HISTORY_UNTIL = " until "
+
     private val FORMULA_START = charArrayOf('=', '+', '-', '@', '\t', '\r')
 
     /** Reads [input] as UTF-8, or throws [IllegalArgumentException] past [MAX_IMPORT_BYTES]. */
@@ -73,13 +83,19 @@ object BackupCodec {
                 .put("emoji", it.emoji)
                 .put("currency", it.currency.name)
         }
-        val entries = backup.entries.map {
+        val entries = backup.entries.mapIndexed { i, it ->
             JSONObject()
                 .put("wallet", it.walletId)
                 .put("type", it.type.name)
                 .put("amount", it.amount)
                 .put("note", it.note)
                 .put("timestamp", it.timestamp)
+                .apply {
+                    val history = backup.amountHistory[i].orEmpty()
+                    if (history.isNotEmpty()) {
+                        put("amountHistory", JSONArray(history.map { c -> JSONObject().put("amount", c.amount).put("changedAt", c.changedAt) }))
+                    }
+                }
         }
         return JSONObject()
             .put("app", APP)
@@ -102,11 +118,17 @@ object BackupCodec {
             )
         }
         val ids = wallets.map { it.id }.toSet()
-        val entries = root.getJSONArray("entries").objects().map {
+        val history = mutableMapOf<Int, List<AmountChange>>()
+        val entries = root.getJSONArray("entries").objects().mapIndexed { i, it ->
             val walletId = it.getLong("wallet")
             val amount = it.getLong("amount")
             require(walletId in ids) { "Entry points at a missing wallet" }
             require(amount > 0) { "Amount must be positive" }
+            it.optJSONArray("amountHistory")?.objects()?.map { c ->
+                val old = c.getLong("amount")
+                require(old > 0) { "Amount must be positive" }
+                AmountChange(entryId = 0, amount = old, changedAt = c.getLong("changedAt"))
+            }?.takeIf { list -> list.isNotEmpty() }?.let { list -> history[i] = list }
             Entry(
                 type = EntryType.valueOf(it.getString("type")),
                 amount = amount,
@@ -115,7 +137,7 @@ object BackupCodec {
                 walletId = walletId,
             )
         }
-        return Backup(wallets, entries)
+        return Backup(wallets, entries, history)
     }
 
     private fun JSONArray.objects(): List<JSONObject> = List(length()) { getJSONObject(it) }
@@ -123,15 +145,21 @@ object BackupCodec {
     private fun toCsv(backup: Backup, zone: ZoneId): String {
         val wallets = backup.wallets.associateBy { it.id }
         val dateFormat = DateTimeFormatter.ISO_OFFSET_DATE_TIME
-        val rows = backup.entries.sortedBy { it.timestamp }.map { e ->
+        val rows = backup.entries.indices.sortedBy { backup.entries[it].timestamp }.map { i ->
+            val e = backup.entries[i]
             val wallet = wallets.getValue(e.walletId)
+            fun plain(minor: Long) = BigDecimal.valueOf(minor, 2).setScale(wallet.currency.decimals, RoundingMode.HALF_UP).toPlainString()
             listOf(
                 Instant.ofEpochMilli(e.timestamp).atZone(zone).truncatedTo(ChronoUnit.SECONDS).format(dateFormat),
                 neutralize(wallet.name),
                 wallet.currency.name,
                 e.type.name.lowercase(),
-                BigDecimal.valueOf(e.amount, 2).setScale(wallet.currency.decimals, RoundingMode.HALF_UP).toPlainString(),
+                plain(e.amount),
                 neutralize(e.note),
+                // Oldest first, each with the moment it was replaced, e.g. "12500 until 2026-11-22T13:15:00+06:30".
+                backup.amountHistory[i].orEmpty().joinToString("; ") { c ->
+                    plain(c.amount) + HISTORY_UNTIL + Instant.ofEpochMilli(c.changedAt).atZone(zone).truncatedTo(ChronoUnit.SECONDS).format(dateFormat)
+                },
             )
         }
         // The BOM makes Excel read the file as UTF-8, so Burmese and Japanese notes show correctly.
@@ -162,6 +190,8 @@ object BackupCodec {
         val walletName = column("wallet")
         val currency = column("currency")
         val note = column("note")
+        val earlier = column("earlier_amounts")
+        val history = mutableMapOf<Int, List<AmountChange>>()
 
         val wallets = linkedMapOf<Pair<String, Currency>, Wallet>()
         val entries = rows.drop(1).mapIndexed { index, row ->
@@ -173,6 +203,16 @@ object BackupCodec {
             }
             val name = restore(cell(walletName)).ifEmpty { "Imported" }
             val wallet = wallets.getOrPut(name to cur) { Wallet(id = wallets.size + 1L, name = name, emoji = "", currency = cur) }
+            val changes = cell(earlier).split(";").map { it.trim() }.filter { it.isNotEmpty() }.map { part ->
+                val (old, at) = part.split(HISTORY_UNTIL.trim(), limit = 2).map { it.trim() }
+                    .takeIf { it.size == 2 } ?: throw IllegalArgumentException("Row $line: bad earlier amount")
+                AmountChange(
+                    entryId = 0,
+                    amount = parseMinor(old, cur) ?: throw IllegalArgumentException("Row $line: bad earlier amount"),
+                    changedAt = parseTime(at, zone) ?: throw IllegalArgumentException("Row $line: bad earlier amount date"),
+                )
+            }
+            if (changes.isNotEmpty()) history[index] = changes
             Entry(
                 type = parseType(cell(type)) ?: throw IllegalArgumentException("Row $line: type must be in or out"),
                 amount = parseMinor(cell(amount), cur) ?: throw IllegalArgumentException("Row $line: bad amount"),
@@ -182,7 +222,7 @@ object BackupCodec {
             )
         }
         require(entries.isNotEmpty()) { "No entries" }
-        return Backup(wallets.values.toList(), entries)
+        return Backup(wallets.values.toList(), entries, history)
     }
 
     private fun parseType(text: String): EntryType? = when (text.lowercase()) {

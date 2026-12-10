@@ -22,7 +22,7 @@ interface EntryDao {
     suspend fun getAll(): List<Entry>
 
     @Insert
-    suspend fun insertAll(entries: List<Entry>)
+    suspend fun insertAll(entries: List<Entry>): List<Long>
 
     @Query("DELETE FROM entries")
     suspend fun deleteAll()
@@ -47,6 +47,9 @@ interface EntryDao {
 
     @Query("SELECT * FROM amount_changes WHERE entryId IN (:entryIds) ORDER BY changedAt, id")
     suspend fun getAmountChanges(entryIds: List<Long>): List<AmountChange>
+
+    @Query("SELECT * FROM amount_changes ORDER BY changedAt, id")
+    suspend fun getAllAmountChanges(): List<AmountChange>
 
     @Insert
     suspend fun insertAmountChange(change: AmountChange)

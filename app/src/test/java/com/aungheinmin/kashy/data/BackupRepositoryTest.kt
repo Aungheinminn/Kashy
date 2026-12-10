@@ -97,6 +97,21 @@ class BackupRepositoryTest {
         assertEquals(listOf("Lunch"), backup.entries.map { it.note })
     }
 
+    @Test
+    fun amountHistoryTravelsWithTheEntry() = runBlocking {
+        val id = database.entryDao().insertAll(listOf(lunch)).single()
+        database.entryDao().insertAmountChange(AmountChange(entryId = id, amount = 400_000, changedAt = 5_000))
+        val backup = backups.export()
+        assertEquals(mapOf(0 to listOf(400_000L to 5_000L)), backup.amountHistory.mapValues { (_, c) -> c.map { it.amount to it.changedAt } })
+
+        backups.import(backup, replace = true)
+        val restored = database.entryDao().getAll().single()
+        assertEquals(
+            listOf(400_000L to 5_000L),
+            database.entryDao().getAmountChanges(listOf(restored.id)).map { it.amount to it.changedAt },
+        )
+    }
+
     private companion object {
         const val NAME = "kashy.db"
     }
