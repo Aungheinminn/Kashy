@@ -248,6 +248,7 @@ fun HomeScreen(
         }
         is Overlay.EditEntry -> {
             val existing = current.entry
+            val changes by remember(existing.id) { viewModel.amountChanges(existing.id) }.collectAsStateWithLifecycle(emptyList())
             EntrySheet(
                 initial = existing,
                 currency = state.currency,
@@ -262,6 +263,7 @@ fun HomeScreen(
                     overlay = null
                     notify(res.getString(R.string.entry_deleted), undo = { viewModel.restore(existing) })
                 },
+                changes = changes,
             )
         }
     }

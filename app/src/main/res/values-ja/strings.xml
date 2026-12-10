@@ -162,4 +162,16 @@
     <plurals name="entries_deleted">
         <item quantity="other">%d件を削除しました</item>
     </plurals>
+    <string name="amount_history">金額の履歴</string>
+    <string name="amount_was">変更前</string>
+    <plurals name="amount_edit_count">
+        <item quantity="other">%d回編集</item>
+    </plurals>
+    <string name="history_current">現在</string>
+    <string name="history_earlier">以前</string>
+    <string name="history_original">最初</string>
+    <string name="history_in_form">フォームに入力中</string>
+    <string name="switch_back_to">%1$s に戻す</string>
+    <string name="no_amount_changes">金額の変更はまだありません</string>
+    <string name="choose_amount">金額を選んでください</string>
 </resources>

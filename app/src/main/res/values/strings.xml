@@ -174,4 +174,17 @@ Tap + to record cash in or out.</string>
         <item quantity="one">Deleted %d entry</item>
         <item quantity="other">Deleted %d entries</item>
     </plurals>
+    <string name="amount_history">Amount history</string>
+    <string name="amount_was">Was</string>
+    <plurals name="amount_edit_count">
+        <item quantity="one">%d edit</item>
+        <item quantity="other">%d edits</item>
+    </plurals>
+    <string name="history_current">Current</string>
+    <string name="history_earlier">Earlier</string>
+    <string name="history_original">Original</string>
+    <string name="history_in_form">In the form</string>
+    <string name="switch_back_to">Switch back to %1$s</string>
+    <string name="no_amount_changes">No amount changes yet</string>
+    <string name="choose_amount">Choose an amount</string>
 </resources>

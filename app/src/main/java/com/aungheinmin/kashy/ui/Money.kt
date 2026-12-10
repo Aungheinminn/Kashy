@@ -58,6 +58,9 @@ fun formatMoney(minor: Long, currency: Currency): String {
     return if (minor < 0) "−$body" else body
 }
 
+/** The amount alone, following the digit settings but without the currency, e.g. `3,000`. */
+fun formatNumber(minor: Long, currency: Currency): String = number(kotlin.math.abs(minor), currency)
+
 fun formatSigned(minor: Long, currency: Currency): String =
     (if (minor > 0) "+" else "") + formatMoney(minor, currency)
 
