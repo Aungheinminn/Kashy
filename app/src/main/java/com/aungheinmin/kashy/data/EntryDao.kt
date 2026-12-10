@@ -38,4 +38,19 @@ interface EntryDao {
 
     @Upsert
     suspend fun upsertAll(entries: List<Entry>)
+
+    @Query("SELECT * FROM entries WHERE id = :id")
+    suspend fun get(id: Long): Entry?
+
+    @Query("SELECT * FROM amount_changes WHERE entryId = :entryId ORDER BY changedAt, id")
+    fun observeAmountChanges(entryId: Long): Flow<List<AmountChange>>
+
+    @Query("SELECT * FROM amount_changes WHERE entryId IN (:entryIds) ORDER BY changedAt, id")
+    suspend fun getAmountChanges(entryIds: List<Long>): List<AmountChange>
+
+    @Insert
+    suspend fun insertAmountChange(change: AmountChange)
+
+    @Insert
+    suspend fun insertAmountChanges(changes: List<AmountChange>)
 }

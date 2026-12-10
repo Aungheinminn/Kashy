@@ -4,7 +4,24 @@ import android.text.InputType
 import android.view.inputmethod.EditorInfo
 import androidx.compose.ui.res.stringResource
 import com.aungheinmin.kashy.R
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
+import com.aungheinmin.kashy.data.AmountChange
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -50,12 +67,15 @@ fun EntrySheet(
     onDismiss: () -> Unit,
     onSave: (type: EntryType, amount: Long, note: String, timestamp: Long) -> Unit,
     onDelete: (() -> Unit)?,
+    /** Earlier amounts of [initial], oldest first. */
+    changes: List<AmountChange> = emptyList(),
 ) {
     var type by rememberSaveable { mutableStateOf(initial?.type ?: EntryType.OUT) }
     var amountText by rememberSaveable { mutableStateOf(initial?.let { minorToInput(it.amount, currency) } ?: "") }
     var note by rememberSaveable { mutableStateOf(initial?.note ?: "") }
     var timestamp by rememberSaveable { mutableLongStateOf(initial?.timestamp ?: System.currentTimeMillis()) }
     var pickingDate by rememberSaveable { mutableStateOf(false) }
+    var showingHistory by rememberSaveable { mutableStateOf(false) }
     val amount = parseAmount(amountText, currency)
     val zone = ZoneId.systemDefault()
     val dateFormat = rememberFormatter(R.string.pattern_entry_date)
@@ -105,6 +125,10 @@ fun EntrySheet(
                 onFocusChange = { amountFocused = it },
                 modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
             )
+            if (initial != null) {
+                if (changes.isEmpty()) NoAmountHistory()
+                else AmountHistoryButton(changes.last().amount, changes.size, currency) { showingHistory = true }
+            }
             NativeTextField(
                 value = note,
                 onValueChange = { note = it },
@@ -129,10 +153,23 @@ fun EntrySheet(
                 ),
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp).clickable { pickingDate = true },
             )
+            if (initial != null && changes.isNotEmpty()) {
+                // Offers the amount before the last edit, and once the form holds anything else, the saved amount back.
+                val backToSaved = amount != initial.amount
+                val target = if (backToSaved) initial.amount else changes.last().amount
+                OutlinedButton(
+                    onClick = { amountText = minorToInput(target, currency) },
+                    modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+                ) {
+                    Icon(if (backToSaved) KashyIcons.Redo else KashyIcons.Undo, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.switch_back_to, formatMoney(target, currency)))
+                }
+            }
             Button(
                 onClick = { amount?.let { onSave(type, it, note.trim(), timestamp) } },
                 enabled = amount != null,
-                modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = if (initial != null && changes.isNotEmpty()) 8.dp else 16.dp),
             ) { Text(stringResource(R.string.save)) }
             if (onDelete != null) {
                 OutlinedButton(onClick = onDelete, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
@@ -140,6 +177,20 @@ fun EntrySheet(
                 }
             }
         }
+    }
+
+    if (showingHistory && initial != null && changes.isNotEmpty()) {
+        AmountHistorySheet(
+            entry = initial,
+            changes = changes,
+            currency = currency,
+            formAmount = amount,
+            onDismiss = { showingHistory = false },
+            onPick = {
+                amountText = minorToInput(it, currency)
+                showingHistory = false
+            },
+        )
     }
 
     if (pickingDate) {
@@ -168,3 +219,49 @@ fun EntrySheet(
     }
 }
 
+
+@Composable
+private fun AmountHistoryButton(lastAmount: Long, edits: Int, currency: Currency, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        Modifier
+            .padding(top = 8.dp)
+            .clip(CircleShape)
+            .background(colors.background)
+            .border(BorderStroke(1.dp, colors.outlineVariant), CircleShape)
+            .clickable(onClick = onClick)
+            .padding(start = 10.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(7.dp),
+    ) {
+        Icon(KashyIcons.History, contentDescription = null, modifier = Modifier.size(20.dp))
+        Text(stringResource(R.string.amount_was), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+        Text(
+            formatMoney(lastAmount, currency),
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold,
+            textDecoration = TextDecoration.LineThrough,
+        )
+        Text(
+            pluralStringResource(R.plurals.amount_edit_count, edits, edits),
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = colors.primary,
+            modifier = Modifier.clip(CircleShape).background(colors.secondaryContainer).padding(horizontal = 8.dp, vertical = 2.dp),
+        )
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = stringResource(R.string.amount_history), modifier = Modifier.size(20.dp))
+    }
+}
+
+@Composable
+private fun NoAmountHistory() {
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(
+        Modifier.padding(start = 4.dp, top = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(7.dp),
+    ) {
+        Icon(KashyIcons.History, contentDescription = null, tint = muted.copy(alpha = 0.7f), modifier = Modifier.size(18.dp))
+        Text(stringResource(R.string.no_amount_changes), style = MaterialTheme.typography.bodySmall, color = muted)
+    }
+}

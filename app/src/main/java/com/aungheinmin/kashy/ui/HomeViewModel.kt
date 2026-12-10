@@ -7,6 +7,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.room.withTransaction
 import com.aungheinmin.kashy.KashyApp
+import com.aungheinmin.kashy.data.AmountChange
 import com.aungheinmin.kashy.data.Currency
 import com.aungheinmin.kashy.data.Entry
 import com.aungheinmin.kashy.data.EntryType
@@ -17,6 +18,7 @@ import com.aungheinmin.kashy.data.Wallet
 import com.aungheinmin.kashy.data.WalletSummary
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -152,11 +154,26 @@ class HomeViewModel(
 
     fun save(existing: Entry?, type: EntryType, amount: Long, note: String, timestamp: Long) {
         viewModelScope.launch {
-            val entry = existing?.copy(type = type, amount = amount, note = note, timestamp = timestamp)
-                ?: Entry(type = type, amount = amount, note = note, timestamp = timestamp, walletId = currentWalletId())
-            entryDao.upsert(entry)
+            if (existing == null) {
+                entryDao.upsert(Entry(type = type, amount = amount, note = note, timestamp = timestamp, walletId = currentWalletId()))
+                return@launch
+            }
+            database.withTransaction {
+                // The stored row, not the one the sheet opened with, so two quick saves can't record the same old amount twice.
+                val stored = entryDao.get(existing.id)
+                if (stored != null && stored.amount != amount) {
+                    entryDao.insertAmountChange(AmountChange(entryId = existing.id, amount = stored.amount, changedAt = System.currentTimeMillis()))
+                }
+                entryDao.upsert(existing.copy(type = type, amount = amount, note = note, timestamp = timestamp))
+            }
         }
     }
+
+    /** Earlier amounts of one entry, oldest first. */
+    fun amountChanges(entryId: Long): Flow<List<AmountChange>> = entryDao.observeAmountChanges(entryId)
+
+    /** Amount history of deleted entries, kept so Undo can put it back; the foreign key drops it with the entry. */
+    private val deletedChanges = mutableMapOf<Long, List<AmountChange>>()
 
     /** Read from the database rather than [uiState], which is still empty right after a cold start. */
     private suspend fun currentWalletId(): Long {
@@ -165,20 +182,27 @@ class HomeViewModel(
         return if (selected in ids) selected else ids.first()
     }
 
-    fun delete(entry: Entry) {
-        viewModelScope.launch { entryDao.delete(entry) }
-    }
+    fun delete(entry: Entry) = deleteEntries(listOf(entry))
 
-    fun restore(entry: Entry) {
-        viewModelScope.launch { entryDao.upsert(entry) }
-    }
+    fun restore(entry: Entry) = restoreEntries(listOf(entry))
 
     fun deleteEntries(entries: List<Entry>) {
-        viewModelScope.launch { entryDao.deleteEntries(entries) }
+        viewModelScope.launch {
+            database.withTransaction {
+                entryDao.getAmountChanges(entries.map { it.id }).groupBy { it.entryId }.forEach { (id, changes) -> deletedChanges[id] = changes }
+                entryDao.deleteEntries(entries)
+            }
+        }
     }
 
     fun restoreEntries(entries: List<Entry>) {
-        viewModelScope.launch { entryDao.upsertAll(entries) }
+        viewModelScope.launch {
+            database.withTransaction {
+                entryDao.upsertAll(entries)
+                val changes = entries.flatMap { deletedChanges.remove(it.id).orEmpty() }
+                if (changes.isNotEmpty()) entryDao.insertAmountChanges(changes)
+            }
+        }
     }
 
     companion object {

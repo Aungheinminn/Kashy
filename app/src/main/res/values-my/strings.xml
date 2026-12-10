@@ -162,4 +162,16 @@
     <plurals name="entries_deleted">
         <item quantity="other">စာရင်း %d ခု ဖျက်ပြီးပါပြီ</item>
     </plurals>
+    <string name="amount_history">ပမာဏ ပြောင်းလဲမှု မှတ်တမ်း</string>
+    <string name="amount_was">ယခင်</string>
+    <plurals name="amount_edit_count">
+        <item quantity="other">%d ကြိမ် ပြင်ထား</item>
+    </plurals>
+    <string name="history_current">လက်ရှိ</string>
+    <string name="history_earlier">ယခင်</string>
+    <string name="history_original">မူလ</string>
+    <string name="history_in_form">ပုံစံထဲတွင်</string>
+    <string name="switch_back_to">ပြန်ပြောင်းမည် %1$s</string>
+    <string name="no_amount_changes">ပမာဏ မပြောင်းရသေးပါ</string>
+    <string name="choose_amount">ပမာဏ တစ်ခု ရွေးပါ</string>
 </resources>
