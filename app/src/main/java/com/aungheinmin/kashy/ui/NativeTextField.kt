@@ -7,6 +7,7 @@ import android.text.InputType
 import android.text.TextWatcher
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
@@ -81,7 +82,7 @@ fun NativeTextField(
     onImeAction: (() -> Unit)? = null,
     controller: NativeTextFieldController? = null,
     onFocusChange: (Boolean) -> Unit = {},
-    /** Above 1 the field grows with its text up to this many lines, and Enter adds a line break. */
+    /** Above 1 the field grows with its text up to this many lines, then scrolls inside, and Enter adds a line break. */
     maxLines: Int = 1,
 ) {
     val multiLine = maxLines > 1
@@ -117,6 +118,18 @@ fun NativeTextField(
                             setPadding(0, 0, 0, 0)
                             gravity = Gravity.CENTER_VERTICAL or Gravity.START
                             isSingleLine = !multiLine
+                            if (multiLine) {
+                                isVerticalScrollBarEnabled = true
+                                // The sheet around the field scrolls too and would take the drag; once the text is
+                                // taller than the field, keep the drag inside it so a long note can be scrolled.
+                                setOnTouchListener { view, event ->
+                                    if (view.canScrollVertically(1) || view.canScrollVertically(-1)) {
+                                        val done = event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL
+                                        view.parent?.requestDisallowInterceptTouchEvent(!done)
+                                    }
+                                    false
+                                }
+                            }
                             typeface = ResourcesCompat.getFont(context, R.font.noto_sans_myanmar)
                             setText(value)
                             addTextChangedListener(object : TextWatcher {
