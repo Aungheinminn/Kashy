@@ -6,11 +6,19 @@ class BackupRepository(private val database: KashyDatabase, private val settings
     private val entryDao = database.entryDao()
     private val walletDao = database.walletDao()
 
-    suspend fun export(): Backup = database.withTransaction { Backup(walletDao.getAll(), entryDao.getAll()) }
+    suspend fun export(): Backup = database.withTransaction {
+        val entries = entryDao.getAll()
+        val index = entries.withIndex().associate { (i, e) -> e.id to i }
+        val history = entryDao.getAllAmountChanges().groupBy { it.entryId }
+            .mapNotNull { (id, changes) -> index[id]?.let { it to changes } }
+            .toMap()
+        Backup(walletDao.getAll(), entries, history)
+    }
 
     /**
      * Adds [backup] to the current data, or replaces it when [replace] is set. Wallets with the same name and
-     * currency are merged, and entries identical to one already saved are skipped. Returns how many entries were added.
+     * currency are merged, and entries identical to one already saved are skipped, along with their amount history.
+     * Returns how many entries were added.
      */
     suspend fun import(backup: Backup, replace: Boolean): Int = database.withTransaction {
         // Entries go with their wallets through the foreign key.
@@ -22,9 +30,13 @@ class BackupRepository(private val database: KashyDatabase, private val settings
         }
         val seen = entryDao.getAll().mapTo(HashSet()) { it.copy(id = 0) }
         val fresh = backup.entries
-            .map { it.copy(id = 0, walletId = walletIds.getValue(it.walletId)) }
-            .filter { seen.add(it) }
-        entryDao.insertAll(fresh)
+            .mapIndexed { i, e -> i to e.copy(id = 0, walletId = walletIds.getValue(e.walletId)) }
+            .filter { (_, e) -> seen.add(e) }
+        val newIds = entryDao.insertAll(fresh.map { it.second })
+        val history = fresh.zip(newIds).flatMap { (indexed, id) ->
+            backup.amountHistory[indexed.first].orEmpty().map { it.copy(id = 0, entryId = id) }
+        }
+        if (history.isNotEmpty()) entryDao.insertAmountChanges(history)
 
         var wallets = walletDao.getAll()
         if (wallets.isEmpty()) {
