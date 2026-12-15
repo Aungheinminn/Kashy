@@ -34,7 +34,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v5
       - run: ./gradlew testDebugUnitTest assembleRelease -PversionName=${{ needs.version.outputs.name }} -PversionCode=${{ github.run_number }}
       - name: Sign with the release key
         env:
@@ -61,7 +61,7 @@ jobs:
             --lineage "$RUNNER_TEMP/lineage" --rotation-min-sdk-version 28 \
             --out "$APK" "$RUNNER_TEMP/aligned.apk"
           "$tools/apksigner" verify --verbose --print-certs "$APK"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: android
           path: Kashy-*-android.apk
@@ -72,7 +72,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: dist
           merge-multiple: true
