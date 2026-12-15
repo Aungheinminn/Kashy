@@ -174,4 +174,19 @@
     <string name="switch_back_to">%1$s に戻す</string>
     <string name="no_amount_changes">金額の変更はまだありません</string>
     <string name="choose_amount">金額を選んでください</string>
+    <string name="recently_deleted">最近削除した項目</string>
+    <string name="recently_deleted_row_hint">削除した記録は%d日間保管されます</string>
+    <string name="recently_deleted_hint">削除した記録は%d日間ここに残り、その後完全に削除されます。タップすると復元できます。</string>
+    <string name="recently_deleted_empty">項目はありません。\n削除した記録は%d日間ここに残ります。</string>
+    <string name="restore">復元</string>
+    <string name="entry_restored">記録を復元しました</string>
+    <string name="delete_forever">完全に削除</string>
+    <string name="delete_forever_title">この記録を完全に削除しますか？</string>
+    <string name="empty_recently_deleted">すべて削除</string>
+    <plurals name="empty_recently_deleted_title">
+        <item quantity="other">%d件の記録を完全に削除しますか？</item>
+    </plurals>
+    <plurals name="days_left">
+        <item quantity="other">残り%d日</item>
+    </plurals>
 </resources>

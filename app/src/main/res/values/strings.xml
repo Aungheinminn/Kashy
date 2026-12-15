@@ -187,4 +187,21 @@ Tap + to record cash in or out.</string>
     <string name="switch_back_to">Switch back to %1$s</string>
     <string name="no_amount_changes">No amount changes yet</string>
     <string name="choose_amount">Choose an amount</string>
+    <string name="recently_deleted">Recently deleted</string>
+    <string name="recently_deleted_row_hint">Deleted entries are kept for %d days</string>
+    <string name="recently_deleted_hint">Deleted entries stay here for %d days, then they\'re removed for good. Tap one to restore it.</string>
+    <string name="recently_deleted_empty">Nothing here.\nEntries you delete stay here for %d days.</string>
+    <string name="restore">Restore</string>
+    <string name="entry_restored">Entry restored</string>
+    <string name="delete_forever">Delete forever</string>
+    <string name="delete_forever_title">Delete this entry forever?</string>
+    <string name="empty_recently_deleted">Empty</string>
+    <plurals name="empty_recently_deleted_title">
+        <item quantity="one">Delete %d entry forever?</item>
+        <item quantity="other">Delete %d entries forever?</item>
+    </plurals>
+    <plurals name="days_left">
+        <item quantity="one">%d day left</item>
+        <item quantity="other">%d days left</item>
+    </plurals>
 </resources>

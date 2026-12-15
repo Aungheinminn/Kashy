@@ -174,4 +174,19 @@
     <string name="switch_back_to">ပြန်ပြောင်းမည် %1$s</string>
     <string name="no_amount_changes">ပမာဏ မပြောင်းရသေးပါ</string>
     <string name="choose_amount">ပမာဏ တစ်ခု ရွေးပါ</string>
+    <string name="recently_deleted">မကြာသေးမီက ဖျက်ထားသည်များ</string>
+    <string name="recently_deleted_row_hint">ဖျက်ထားသော စာရင်းများကို %d ရက် သိမ်းထားပါသည်</string>
+    <string name="recently_deleted_hint">ဖျက်ထားသော စာရင်းများသည် ဤနေရာတွင် %d ရက် ရှိနေပြီး ထို့နောက် အပြီးတိုင် ပျက်သွားပါမည်။ ပြန်ယူရန် တစ်ခုကို နှိပ်ပါ။</string>
+    <string name="recently_deleted_empty">ဘာမှ မရှိပါ။\nဖျက်လိုက်သော စာရင်းများ ဤနေရာတွင် %d ရက် ရှိနေပါမည်။</string>
+    <string name="restore">ပြန်ယူရန်</string>
+    <string name="entry_restored">စာရင်း ပြန်ယူပြီးပါပြီ</string>
+    <string name="delete_forever">အပြီးဖျက်ရန်</string>
+    <string name="delete_forever_title">ဤစာရင်းကို အပြီးဖျက်မလား။</string>
+    <string name="empty_recently_deleted">အားလုံးဖျက်ရန်</string>
+    <plurals name="empty_recently_deleted_title">
+        <item quantity="other">စာရင်း %d ခုကို အပြီးဖျက်မလား။</item>
+    </plurals>
+    <plurals name="days_left">
+        <item quantity="other">%d ရက် ကျန်သည်</item>
+    </plurals>
 </resources>

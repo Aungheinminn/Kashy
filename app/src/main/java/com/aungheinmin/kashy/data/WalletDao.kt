@@ -12,7 +12,7 @@ interface WalletDao {
         SELECT w.id, w.name, w.emoji, w.currency,
             COALESCE(SUM(CASE WHEN e.type = 'IN' THEN e.amount WHEN e.type = 'OUT' THEN -e.amount ELSE 0 END), 0) AS balance,
             COUNT(e.id) AS entryCount
-        FROM wallets w LEFT JOIN entries e ON e.walletId = w.id
+        FROM wallets w LEFT JOIN entries e ON e.walletId = w.id AND e.deletedAt IS NULL
         GROUP BY w.id
         ORDER BY w.id
         """

@@ -21,6 +21,8 @@ import com.aungheinmin.kashy.data.Settings
 import com.aungheinmin.kashy.ui.CreateWalletScreen
 import com.aungheinmin.kashy.ui.HomeScreen
 import com.aungheinmin.kashy.ui.HomeViewModel
+import com.aungheinmin.kashy.ui.RecentlyDeletedScreen
+import com.aungheinmin.kashy.ui.RecentlyDeletedViewModel
 import com.aungheinmin.kashy.ui.SettingsScreen
 import com.aungheinmin.kashy.ui.SettingsViewModel
 import com.aungheinmin.kashy.ui.amountStyle
@@ -29,7 +31,7 @@ import com.aungheinmin.kashy.ui.WalletsScreen
 import com.aungheinmin.kashy.ui.theme.KashyTheme
 import java.util.Locale
 
-private enum class Screen { HOME, SETTINGS, WALLETS, CREATE_WALLET }
+private enum class Screen { HOME, SETTINGS, WALLETS, CREATE_WALLET, RECENTLY_DELETED }
 
 class MainActivity : ComponentActivity() {
     private lateinit var startLanguage: AppLanguage
@@ -82,6 +84,11 @@ class MainActivity : ComponentActivity() {
                             style = style,
                             onBack = pop,
                             onOpenWallets = { push(Screen.WALLETS) },
+                            onOpenRecentlyDeleted = { push(Screen.RECENTLY_DELETED) },
+                        )
+                        Screen.RECENTLY_DELETED -> RecentlyDeletedScreen(
+                            viewModel = viewModel(factory = RecentlyDeletedViewModel.Factory),
+                            onBack = pop,
                         )
                         Screen.WALLETS -> WalletsScreen(
                             viewModel = homeViewModel,
