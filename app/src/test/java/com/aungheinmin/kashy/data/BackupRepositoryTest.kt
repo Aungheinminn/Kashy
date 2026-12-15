@@ -2,6 +2,7 @@ package com.aungheinmin.kashy.data
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -108,7 +109,7 @@ class BackupRepositoryTest {
         val restored = database.entryDao().getAll().single()
         assertEquals(
             listOf(400_000L to 5_000L),
-            database.entryDao().getAmountChanges(listOf(restored.id)).map { it.amount to it.changedAt },
+            database.entryDao().observeAmountChanges(restored.id).first().map { it.amount to it.changedAt },
         )
     }
 
