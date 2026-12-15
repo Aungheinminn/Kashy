@@ -16,6 +16,7 @@ import com.aungheinmin.kashy.data.KashyDatabase
 import com.aungheinmin.kashy.data.Settings
 import com.aungheinmin.kashy.data.Wallet
 import com.aungheinmin.kashy.data.WalletSummary
+import com.aungheinmin.kashy.data.deletedCutoff
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -79,6 +80,10 @@ class HomeViewModel(
 ) : ViewModel() {
     private val entryDao = database.entryDao()
     private val walletDao = database.walletDao()
+
+    init {
+        viewModelScope.launch { entryDao.purgeDeletedBefore(deletedCutoff()) }
+    }
 
     private val filters = MutableStateFlow(Filters(Period.All, TypeFilter.ALL))
 
@@ -172,9 +177,6 @@ class HomeViewModel(
     /** Earlier amounts of one entry, oldest first. */
     fun amountChanges(entryId: Long): Flow<List<AmountChange>> = entryDao.observeAmountChanges(entryId)
 
-    /** Amount history of deleted entries, kept so Undo can put it back; the foreign key drops it with the entry. */
-    private val deletedChanges = mutableMapOf<Long, List<AmountChange>>()
-
     /** Read from the database rather than [uiState], which is still empty right after a cold start. */
     private suspend fun currentWalletId(): Long {
         val ids = walletDao.getAll().map { it.id }
@@ -186,24 +188,22 @@ class HomeViewModel(
 
     fun restore(entry: Entry) = restoreEntries(listOf(entry))
 
+    /** Moves [entries] to Recently deleted. Their amount history stays with them, so restoring brings it back too. */
     fun deleteEntries(entries: List<Entry>) {
+        val now = System.currentTimeMillis()
         viewModelScope.launch {
-            database.withTransaction {
-                entryDao.getAmountChanges(entries.map { it.id }).groupBy { it.entryId }.forEach { (id, changes) -> deletedChanges[id] = changes }
-                entryDao.deleteEntries(entries)
-            }
+            database.withTransaction { entries.idChunks().forEach { entryDao.markDeleted(it, now) } }
         }
     }
 
     fun restoreEntries(entries: List<Entry>) {
         viewModelScope.launch {
-            database.withTransaction {
-                entryDao.upsertAll(entries)
-                val changes = entries.flatMap { deletedChanges.remove(it.id).orEmpty() }
-                if (changes.isNotEmpty()) entryDao.insertAmountChanges(changes)
-            }
+            database.withTransaction { entries.idChunks().forEach { entryDao.restore(it) } }
         }
     }
+
+    /** Older SQLite allows 999 bound values per statement, and selecting every entry can pass that. */
+    private fun List<Entry>.idChunks() = map { it.id }.chunked(500)
 
     companion object {
         val Factory = viewModelFactory {

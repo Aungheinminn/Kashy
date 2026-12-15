@@ -55,6 +55,7 @@ import com.aungheinmin.kashy.data.Backup
 import com.aungheinmin.kashy.data.BackupCodec
 import com.aungheinmin.kashy.data.BackupFormat
 import com.aungheinmin.kashy.data.Currency
+import com.aungheinmin.kashy.data.DELETED_RETENTION_DAYS
 import com.aungheinmin.kashy.data.DigitGrouping
 import com.aungheinmin.kashy.data.ExportFolder
 import com.aungheinmin.kashy.data.GoogleDrive
@@ -78,8 +79,10 @@ fun SettingsScreen(
     style: AmountStyle,
     onBack: () -> Unit,
     onOpenWallets: () -> Unit,
+    onOpenRecentlyDeleted: () -> Unit,
 ) {
     val wallets by viewModel.wallets.collectAsStateWithLifecycle()
+    val deletedCount by viewModel.deletedCount.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val res = context.resources
     val scope = rememberCoroutineScope()
@@ -405,6 +408,13 @@ fun SettingsScreen(
                     title = stringResource(R.string.import_data),
                     subtitle = stringResource(R.string.import_data_hint),
                     onClick = { importLauncher.launch(arrayOf("application/json", "text/*", "application/octet-stream")) },
+                ) { Chevron() }
+                RowDivider()
+                SettingsRow(
+                    title = stringResource(R.string.recently_deleted),
+                    subtitle = if (deletedCount > 0) pluralStringResource(R.plurals.entry_count, deletedCount, deletedCount)
+                    else stringResource(R.string.recently_deleted_row_hint, DELETED_RETENTION_DAYS),
+                    onClick = onOpenRecentlyDeleted,
                 ) { Chevron() }
             }
 

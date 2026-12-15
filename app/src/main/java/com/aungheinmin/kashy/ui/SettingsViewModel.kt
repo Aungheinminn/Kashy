@@ -13,6 +13,7 @@ import com.aungheinmin.kashy.data.BackupCodec
 import com.aungheinmin.kashy.data.BackupFormat
 import com.aungheinmin.kashy.data.BackupRepository
 import com.aungheinmin.kashy.data.Currency
+import com.aungheinmin.kashy.data.EntryDao
 import com.aungheinmin.kashy.data.ExchangeRates
 import com.aungheinmin.kashy.data.Settings
 import com.aungheinmin.kashy.data.ThemeMode
@@ -31,11 +32,15 @@ class EncodedExport(val text: String, val entryCount: Int)
 
 class SettingsViewModel(
     walletDao: WalletDao,
+    entryDao: EntryDao,
     private val settings: Settings,
     private val backups: BackupRepository,
 ) : ViewModel() {
     val wallets: StateFlow<List<WalletSummary>> =
         walletDao.observeSummaries().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val deletedCount: StateFlow<Int> =
+        entryDao.observeDeletedCount().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
     val rates: StateFlow<ExchangeRates> = settings.rates
     val totalCurrency: StateFlow<Currency> = settings.totalCurrency
@@ -73,7 +78,7 @@ class SettingsViewModel(
         val Factory = viewModelFactory {
             initializer {
                 val app = this[APPLICATION_KEY] as KashyApp
-                SettingsViewModel(app.database.walletDao(), app.settings, app.backups)
+                SettingsViewModel(app.database.walletDao(), app.database.entryDao(), app.settings, app.backups)
             }
         }
     }
