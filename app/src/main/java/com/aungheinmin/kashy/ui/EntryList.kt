@@ -22,14 +22,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.aungheinmin.kashy.R
 import com.aungheinmin.kashy.data.Currency
 import com.aungheinmin.kashy.data.Entry
 import com.aungheinmin.kashy.data.EntryType
 import com.aungheinmin.kashy.ui.theme.LocalCashColors
 import java.time.Instant
-import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
 
@@ -63,13 +61,10 @@ internal fun MonthHeader(month: YearMonth, net: Long, currency: Currency) {
     }
 }
 
-private const val SHOW_DAY_TOTAL = false
-
 internal const val SHOW_ENTRY_DETAILS = false
 
 @Composable
 internal fun DayGroup(
-    day: LocalDate,
     entries: List<Entry>,
     currency: Currency,
     selecting: Boolean,
@@ -77,34 +72,14 @@ internal fun DayGroup(
     onClick: (Entry) -> Unit,
     onLongClick: (Entry) -> Unit,
 ) {
-    val cash = LocalCashColors.current
-    val net = entries.sumOf { if (it.type == EntryType.IN) it.amount else -it.amount }
     Column(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 4.dp)
             .cardSurface(RoundedCornerShape(16.dp)),
     ) {
-        Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 8.dp), verticalAlignment = Alignment.Bottom) {
-            Text("${day.dayOfMonth}", fontSize = 26.sp, fontWeight = FontWeight.Bold, lineHeight = 26.sp)
-            Spacer(Modifier.width(8.dp))
-            Text(
-                YearMonth.from(day).format(rememberFormatter(R.string.pattern_month_long)),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            if (SHOW_DAY_TOTAL) {
-                Spacer(Modifier.weight(1f))
-                AmountText(
-                    full = formatSigned(net, currency),
-                    short = formatShortSigned(net, currency),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = if (net >= 0) cash.cashIn else cash.cashOut,
-                )
-            }
-        }
-        entries.forEach { entry ->
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        entries.forEachIndexed { index, entry ->
+            if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             EntryRow(
                 entry = entry,
                 currency = currency,

@@ -194,9 +194,8 @@ fun HomeScreen(
                         MonthHeader(month, net, state.currency)
                     }
                 }
-                items(monthDays, key = { "day-${it.day.toEpochDay()}" }, contentType = { "day" }) { (day, entries) ->
+                items(monthDays, key = { "day-${it.day.toEpochDay()}" }, contentType = { "day" }) { (_, entries) ->
                     DayGroup(
-                        day = day,
                         entries = entries,
                         currency = state.currency,
                         selecting = selecting,
