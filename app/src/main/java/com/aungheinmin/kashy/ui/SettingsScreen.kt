@@ -61,8 +61,10 @@ import com.aungheinmin.kashy.data.ExportFolder
 import com.aungheinmin.kashy.data.GoogleDrive
 import com.aungheinmin.kashy.data.KyatLabel
 import com.aungheinmin.kashy.data.ThemeMode
+import com.aungheinmin.kashy.data.Updater
 import com.aungheinmin.kashy.data.driveEmail
 import com.google.android.gms.common.api.ApiException
+import java.io.IOException
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
@@ -76,6 +78,7 @@ internal class PendingImport(val fileName: String, val backup: Backup, val forma
 fun SettingsScreen(
     viewModel: SettingsViewModel,
     app: KashyApp,
+    onUpdate: () -> Unit,
     themeMode: ThemeMode,
     language: AppLanguage,
     style: AmountStyle,
@@ -95,6 +98,8 @@ fun SettingsScreen(
     val rates by viewModel.rates.collectAsStateWithLifecycle()
     val totalCurrency by viewModel.totalCurrency.collectAsStateWithLifecycle()
     var editingRate by rememberSaveable { mutableStateOf<Currency?>(null) }
+    val update = app.updater?.available?.collectAsStateWithLifecycle()?.value
+    var checkingUpdate by remember { mutableStateOf(false) }
     val accountState by app.account.state.collectAsStateWithLifecycle()
     val driveAccount = accountState.driveEmail
     var driveBusy by remember { mutableStateOf(false) }
@@ -105,6 +110,19 @@ fun SettingsScreen(
             snackbar.currentSnackbarData?.dismiss()
             val duration = if (actionLabel != null) SnackbarDuration.Long else SnackbarDuration.Short
             if (snackbar.showSnackbar(message, actionLabel, duration = duration) == SnackbarResult.ActionPerformed) onAction()
+        }
+    }
+
+    fun checkForUpdate(updater: Updater) {
+        checkingUpdate = true
+        scope.launch {
+            try {
+                if (!updater.check()) notify(res.getString(R.string.up_to_date))
+            } catch (e: IOException) {
+                notify(res.getString(R.string.update_check_failed))
+            } finally {
+                checkingUpdate = false
+            }
         }
     }
 
@@ -409,6 +427,14 @@ fun SettingsScreen(
                 val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() }
                 SettingsRow(title = stringResource(R.string.version)) {
                     Text(version, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                app.updater?.let { updater ->
+                    RowDivider()
+                    SettingsRow(
+                        title = update?.let { stringResource(R.string.update_to, it.version) } ?: stringResource(R.string.check_updates),
+                        enabled = !checkingUpdate,
+                        onClick = { if (update != null) onUpdate() else checkForUpdate(updater) },
+                    ) { if (checkingUpdate) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp) else Chevron() }
                 }
             }
         }

@@ -216,4 +216,16 @@
     <string name="delete_account_failed">အကောင့်ကို ဖျက်၍မရပါ</string>
     <string name="drive_signed_out">သုံးရန် Google ဖြင့် ဝင်ပါ</string>
     <string name="drive_uploads_to">အရန်ဖိုင်များ %1$s သို့ ရောက်ပါမည်</string>
+    <string name="check_updates">အပ်ဒိတ် စစ်ဆေးမည်</string>
+    <string name="up_to_date">နောက်ဆုံးဗားရှင်း ဖြစ်ပါသည်။</string>
+    <string name="update_check_failed">အပ်ဒိတ်ကို စစ်ဆေး၍မရပါ။ အင်တာနက်ချိတ်ဆက်မှုကို စစ်ဆေးပါ။</string>
+    <string name="update_to">%1$s သို့ အပ်ဒိတ်လုပ်မည်</string>
+    <string name="update_title">Kashy %1$s ရရှိနိုင်ပါပြီ</string>
+    <string name="update_message">Kashy ကို ပိတ်၍ အပ်ဒိတ်လုပ်ပါမည်။ ပြီးသွားလျှင် ပြန်ဖွင့်ပါ။ သင့်စာရင်းများ မပြောင်းလဲပါ။</string>
+    <string name="update_permission">ဦးစွာ Kashy အား အက်ပ်များ ထည့်သွင်းခွင့်ပေးရန် Android က မေးပါမည်။</string>
+    <string name="update_now">ယခု အပ်ဒိတ်လုပ်မည်</string>
+    <string name="update_later">နောက်မှ</string>
+    <string name="update_downloading">ဒေါင်းလုဒ်လုပ်နေပါသည်… %1$d%%</string>
+    <string name="update_installing">ထည့်သွင်းနေပါသည်…</string>
+    <string name="update_failed">အပ်ဒိတ်လုပ်၍မရပါ။ နောက်မှ ထပ်စမ်းပါ။</string>
 </resources>

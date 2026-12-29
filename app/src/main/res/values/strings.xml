@@ -231,4 +231,16 @@ Tap + to record cash in or out.</string>
     <string name="delete_account_failed">Couldn\'t delete your account</string>
     <string name="drive_signed_out">Sign in with Google to use it</string>
     <string name="drive_uploads_to">Backups go to %1$s</string>
+    <string name="check_updates">Check for updates</string>
+    <string name="up_to_date">You have the latest version.</string>
+    <string name="update_check_failed">Couldn\'t check for updates. Check your connection.</string>
+    <string name="update_to">Update to %1$s</string>
+    <string name="update_title">Kashy %1$s is ready</string>
+    <string name="update_message">Kashy closes to update. Open it again when it\'s done. Your entries stay as they are.</string>
+    <string name="update_permission">First, Android asks you to let Kashy install apps.</string>
+    <string name="update_now">Update now</string>
+    <string name="update_later">Later</string>
+    <string name="update_downloading">Downloading… %1$d%%</string>
+    <string name="update_installing">Installing…</string>
+    <string name="update_failed">Couldn\'t update. Try again later.</string>
 </resources>
