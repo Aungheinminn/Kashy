@@ -67,6 +67,12 @@ internal fun SyncRefreshBox(sync: SyncController?, modifier: Modifier = Modifier
 fun syncLine(info: SyncInfo): String? {
     if (info.hasChanges) return stringResource(R.string.sync_changes_waiting)
     val at = info.lastSyncAt ?: return null
+    return stringResource(R.string.sync_last, timeAgo(at))
+}
+
+/** "just now", "5 min ago", then the day and time. */
+@Composable
+internal fun timeAgo(at: Long): String {
     val context = LocalContext.current
     // Recomposed now and then so "just now" moves on while Settings stays open.
     val now by produceState(System.currentTimeMillis(), at) {
@@ -76,7 +82,7 @@ fun syncLine(info: SyncInfo): String? {
         }
     }
     val time = { millis: Long -> DateFormat.getTimeFormat(context).format(Date(millis)) }
-    val ago = when (val a = syncAgo(at, now, ZoneId.systemDefault())) {
+    return when (val a = syncAgo(at, now, ZoneId.systemDefault())) {
         SyncAgo.JustNow -> stringResource(R.string.sync_just_now)
         is SyncAgo.Minutes -> pluralStringResource(R.plurals.sync_minutes_ago, a.minutes, a.minutes)
         is SyncAgo.Today -> stringResource(R.string.sync_today_at, time(a.at))
@@ -87,7 +93,6 @@ fun syncLine(info: SyncInfo): String? {
             stringResource(R.string.sync_date_at, SimpleDateFormat(pattern, locale).format(Date(a.at)), time(a.at))
         }
     }
-    return stringResource(R.string.sync_last, ago)
 }
 
 @Composable

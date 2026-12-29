@@ -102,7 +102,6 @@ fun SettingsScreen(
     var checkingUpdate by remember { mutableStateOf(false) }
     val accountState by app.account.state.collectAsStateWithLifecycle()
     val driveAccount = accountState.driveEmail
-    var driveBusy by remember { mutableStateOf(false) }
     var pendingDriveAction by remember { mutableStateOf<(suspend (token: String) -> Unit)?>(null) }
 
     fun notify(message: String, actionLabel: String? = null, onAction: () -> Unit = {}) {
@@ -165,12 +164,10 @@ fun SettingsScreen(
     }
 
     fun uploadToDrive(format: BackupFormat, email: String) = withDrive(email) { token ->
-        driveBusy = true
         notify(res.getString(R.string.drive_uploading))
         val result = runCatching {
             GoogleDrive.upload(context, email, token, exportFileName(format), viewModel.encodeExport(format).text, format)
         }
-        driveBusy = false
         result.fold(
             { file ->
                 val link = file.link
@@ -248,6 +245,8 @@ fun SettingsScreen(
         ) {
 
             AccountSection(app) { message, action -> notify(message, action?.let { res.getString(R.string.retry) }, action ?: {}) }
+
+            DriveSection(app, notify = { notify(it) }, withDrive = ::withDrive)
 
             SectionHeader(stringResource(R.string.appearance))
             SettingsCard {
@@ -384,15 +383,6 @@ fun SettingsScreen(
 
             SectionHeader(stringResource(R.string.data))
             SettingsCard {
-                SettingsRow(
-                    title = stringResource(R.string.google_drive),
-                    subtitle = driveAccount?.let { stringResource(R.string.drive_uploads_to, it) } ?: stringResource(R.string.drive_signed_out),
-                    enabled = driveAccount != null,
-                    onClick = { exporting = true },
-                ) {
-                    if (driveBusy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp) else if (driveAccount != null) Chevron()
-                }
-                RowDivider()
                 SettingsRow(
                     title = stringResource(R.string.export_data),
                     subtitle = stringResource(R.string.export_data_hint),

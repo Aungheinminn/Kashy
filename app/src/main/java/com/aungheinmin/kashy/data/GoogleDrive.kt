@@ -7,6 +7,7 @@ import com.google.android.gms.auth.api.identity.AuthorizationRequest
 import com.google.android.gms.auth.api.identity.AuthorizationResult
 import com.google.android.gms.auth.api.identity.ClearTokenRequest
 import com.google.android.gms.auth.api.identity.Identity
+import com.google.android.gms.common.api.ApiException
 import com.google.android.gms.common.api.Scope
 import com.google.android.gms.tasks.Task
 import kotlinx.coroutines.Dispatchers
@@ -25,12 +26,9 @@ class DriveHttpException(val code: Int, body: String) : Exception("Drive returne
 
 class DriveFile(val name: String, val link: String?)
 
-/**
- * Uploads backups to the [EXPORT_FOLDER] folder in the user's Drive. The drive.file scope only lets the app
- * see files it created itself, so it never reads anything else in the user's Drive.
- */
+/** Access to Google Drive, and exports to the [EXPORT_FOLDER] folder in the person's Drive. Backups are in [DriveBackups]. */
 object GoogleDrive {
-    private val SCOPE = Scope("https://www.googleapis.com/auth/drive.file")
+    private val SCOPES = listOf(Scope(DRIVE_FILE_SCOPE), Scope(DRIVE_APPDATA_SCOPE))
     private const val API = "https://www.googleapis.com/drive/v3"
     private const val UPLOAD_API = "https://www.googleapis.com/upload/drive/v3"
     private const val FOLDER_MIME = "application/vnd.google-apps.folder"
@@ -39,7 +37,7 @@ object GoogleDrive {
     /** Access for [email], the account signed in with. When the result has a resolution, the user still has to grant it. */
     suspend fun authorize(context: Context, email: String): AuthorizationResult =
         Identity.getAuthorizationClient(context)
-            .authorize(AuthorizationRequest.builder().setAccount(Account(email, "com.google")).setRequestedScopes(listOf(SCOPE)).build())
+            .authorize(AuthorizationRequest.builder().setAccount(Account(email, "com.google")).setRequestedScopes(SCOPES).build())
             .await()
 
     fun resultFromIntent(context: Context, data: Intent?): AuthorizationResult =
@@ -87,6 +85,19 @@ object GoogleDrive {
         val folder = JSONObject().put("name", EXPORT_FOLDER).put("mimeType", FOLDER_MIME)
         return JSONObject(request("POST", "$API/files?fields=id", token, "application/json; charset=UTF-8", folder.toString().toByteArray()))
             .getString("id")
+    }
+
+    /** Access without the person, for automatic backup. */
+    suspend fun quietToken(context: Context, email: String): DriveToken = try {
+        val result = authorize(context, email)
+        val token = result.accessToken
+        when {
+            result.hasResolution() -> DriveToken.NeedsPerson
+            token != null -> DriveToken.Granted(token)
+            else -> DriveToken.Failed
+        }
+    } catch (e: ApiException) {
+        DriveToken.Failed
     }
 
     /** Play services can hand back a cached token that has since expired or been revoked; on 401 it is cleared and fetched once more. */

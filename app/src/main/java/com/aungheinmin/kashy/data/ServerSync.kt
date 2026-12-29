@@ -36,8 +36,7 @@ class ServerSync(
     private val maxBatchBytes: Int = MAX_BATCH_BYTES,
 ) {
     private val dao = database.syncDao()
-    private val walletDao = database.walletDao()
-    private val entryDao = database.entryDao()
+    private val items = SyncedItems(database, clock = clock)
 
     fun info(): Flow<SyncInfo> = combine(dao.observeMeta(), dao.observeHasChanges(), settings.syncedChangedAt) { meta, changes, settingsAt ->
         SyncInfo(meta?.lastSyncAt?.takeIf { it > 0 }, changes || settingsAt > (meta?.settingsAt ?: 0))
@@ -51,13 +50,13 @@ class ServerSync(
     suspend fun claim(userId: String): SyncMeta = database.withTransaction {
         val meta = dao.meta()
         if (meta?.userId == userId) return@withTransaction meta
-        dao.clearSynced()
+        items.forget()
         SyncMeta(userId = userId).also { dao.putMeta(it) }
     }
 
     /** Drops all sync state, for an account deleted on the server. */
     suspend fun forget(): Unit = database.withTransaction {
-        dao.clearSynced()
+        items.forget()
         dao.clearMeta()
     }
 
@@ -84,7 +83,7 @@ class ServerSync(
             var response = post(batch.copy(since = cursor))
             if (batch.itemCount > 0 || batch.settings != null) recordSent(batch)
             while (response.more) response = response.followedBy(post(SyncRequest(since = cursor)))
-            onWallets(applyItems(response, sentEntries))
+            onWallets(items.apply(response.wallets, response.entries, response.deleted, sentEntries).walletIds)
             val remote = response.settings ?: return
             if (remote.changedAt > settings.syncedVersion()) settings.applySynced(remote.values, remote.changedAt)
             settingsAt = maxOf(settingsAt, remote.changedAt)
@@ -97,149 +96,16 @@ class ServerSync(
             return response
         }
 
-        private suspend fun recordSent(batch: SyncRequest) = database.withTransaction {
-            dao.putSynced(
-                batch.wallets.map { SyncedItem(SyncKind.WALLET, it.uid, it.changedAt) } +
-                    batch.entries.map { SyncedItem(SyncKind.ENTRY, it.uid, it.changedAt) },
-            )
+        private suspend fun recordSent(batch: SyncRequest) {
+            items.recordSent(batch)
             sentEntries += batch.entries.map { it.uid }
-            batch.deleted.forEach { dao.dropSynced(it.kind, it.uid) }
             batch.settings?.let { settingsAt = maxOf(settingsAt, it.changedAt) }
         }
     }
 
-    private suspend fun synced(kind: String): Map<String, Long> =
-        dao.synced().filter { it.kind == kind }.associate { it.uid to it.changedAt }
-
     /** Everything that differs from what the server last had, as one request to split with [batches]. */
-    internal suspend fun pending(settingsAt: Long): SyncRequest = database.withTransaction {
-        val sentWallets = synced(SyncKind.WALLET)
-        val sentEntries = synced(SyncKind.ENTRY)
-        val wallets = walletDao.getAll()
-        val entries = dao.allEntries()
-        val walletUids = wallets.associate { it.id to it.uid }
-        val changed = entries.filter { sentEntries[it.uid] != it.changedAt }
-        val history = if (changed.isEmpty()) emptyMap() else entryDao.getAllAmountChanges().groupBy { it.entryId }
-        // Only the version the server had goes, so a later edit from another device wins.
-        fun gone(kind: String, sent: Map<String, Long>, here: Set<String>) =
-            sent.filterKeys { it !in here }.map { (uid, at) -> SyncDeleted(kind, uid, at) }
-        SyncRequest(
-            since = 0,
-            wallets = wallets.filter { sentWallets[it.uid] != it.changedAt }
-                .map { SyncWallet(it.uid, it.name.withoutNul(), it.emoji.withoutNul(), it.currency, it.changedAt) },
-            entries = changed.map { e ->
-                SyncEntry(
-                    uid = e.uid,
-                    walletUid = walletUids.getValue(e.walletId),
-                    type = e.type,
-                    amount = e.amount,
-                    note = e.note.withoutNul(),
-                    timestamp = e.timestamp.coerceIn(MIN_TIME, MAX_TIME),
-                    amountHistory = history[e.id].orEmpty().map { SyncAmount(it.amount, it.changedAt.coerceIn(0, MAX_TIME)) },
-                    changedAt = e.changedAt,
-                    deletedAt = e.deletedAt,
-                )
-            },
-            deleted = gone(SyncKind.WALLET, sentWallets, wallets.mapTo(HashSet()) { it.uid }) +
-                gone(SyncKind.ENTRY, sentEntries, entries.mapTo(HashSet()) { it.uid }),
-            settings = settings.syncedVersion().takeIf { it > settingsAt }?.let { SyncSettings(settings.syncedValues(), it) },
-        )
-    }
-
-    /**
-     * Merges what the server sent and returns the ids of the wallets there are after. Items this phone deleted for
-     * good are left out unless another device changed them since. [sentEntries] are the uids sent in this run.
-     */
-    internal suspend fun applyItems(response: SyncResponse, sentEntries: Set<String> = emptySet()): List<Long> = database.withTransaction {
-        applyWallets(response.wallets)
-        applyEntries(response.entries)
-        if (response.deleted.isNotEmpty()) applyDeleted(response.deleted, sentEntries)
-        if (walletDao.getAll().isEmpty()) walletDao.insert(Wallet(name = "Cash", emoji = "💵", currency = Currency.MMK))
-        walletDao.getAll().map { it.id }
-    }
-
-    private suspend fun applyWallets(remote: List<SyncWallet>) {
-        if (remote.isEmpty()) return
-        val synced = synced(SyncKind.WALLET)
-        val here = walletDao.getAll().associateBy { it.uid }
-        val taken = remote.filter { w ->
-            val mine = here[w.uid]
-            when {
-                mine == null && synced[w.uid] == w.changedAt -> return@filter false
-                mine == null -> walletDao.insert(Wallet(name = w.name, emoji = w.emoji, currency = w.currency, uid = w.uid, changedAt = w.changedAt))
-                w.changedAt > mine.changedAt ->
-                    dao.updateWallet(mine.copy(name = w.name, emoji = w.emoji, currency = w.currency, changedAt = w.changedAt))
-            }
-            true
-        }
-        dao.putSynced(taken.map { SyncedItem(SyncKind.WALLET, it.uid, it.changedAt) })
-
-        // The empty wallet a new install starts with would only clutter an account that has its own.
-        val starter = here[DEFAULT_WALLET_UID] ?: return
-        if (taken.isNotEmpty() && starter.changedAt == UNTOUCHED && starter.uid !in synced && taken.none { it.uid == starter.uid } &&
-            dao.allEntries().none { it.walletId == starter.id }
-        ) walletDao.delete(starter.id)
-    }
-
-    private suspend fun applyEntries(remote: List<SyncEntry>) {
-        if (remote.isEmpty()) return
-        val synced = synced(SyncKind.ENTRY)
-        val here = dao.allEntries().associateBy { it.uid }
-        val walletIds = walletDao.getAll().associate { it.uid to it.id }
-        val taken = remote.filter { e ->
-            // Its wallet was deleted here, which removes it from the server too once that is sent.
-            val walletId = walletIds[e.walletUid] ?: return@filter false
-            val mine = here[e.uid]
-            if (mine == null && synced[e.uid] == e.changedAt) return@filter false
-            if (mine != null && e.changedAt <= mine.changedAt) return@filter true
-            val entry = Entry(
-                id = mine?.id ?: 0,
-                type = e.type,
-                amount = e.amount,
-                note = e.note,
-                timestamp = e.timestamp,
-                walletId = walletId,
-                deletedAt = e.deletedAt,
-                uid = e.uid,
-                changedAt = e.changedAt,
-            )
-            val id = if (mine == null) {
-                entryDao.insertAll(listOf(entry)).single()
-            } else {
-                dao.updateEntry(entry)
-                dao.clearAmountChanges(mine.id)
-                mine.id
-            }
-            entryDao.insertAmountChanges(e.amountHistory.map { AmountChange(entryId = id, amount = it.amount, changedAt = it.changedAt) })
-            true
-        }
-        dao.putSynced(taken.map { SyncedItem(SyncKind.ENTRY, it.uid, it.changedAt) })
-    }
-
-    private suspend fun applyDeleted(deleted: List<SyncDeleted>, sentEntries: Set<String>) {
-        val entries = dao.allEntries().associateBy { it.uid }
-        val (gone, others) = deleted.partition { it.kind == SyncKind.ENTRY }
-        gone.forEach { d ->
-            entries[d.uid]?.let { if (it.changedAt <= d.deletedAt) dao.deleteEntry(it.id) }
-            dao.dropSynced(d.kind, d.uid)
-        }
-
-        val wallets = walletDao.getAll().associateBy { it.uid }
-        val synced = synced(SyncKind.ENTRY)
-        val left = dao.allEntries()
-        others.filter { it.kind == SyncKind.WALLET }.forEach { d ->
-            val wallet = wallets[d.uid]
-            if (wallet != null && wallet.changedAt <= d.deletedAt) {
-                // Whoever deleted the wallet never saw these, so they and their wallet stay, everywhere.
-                val unseen = left.any { it.walletId == wallet.id && it.deletedAt == null && (synced[it.uid] != it.changedAt || it.uid in sentEntries) }
-                if (unseen) dao.updateWallet(wallet.copy(changedAt = maxOf(clock(), d.deletedAt + 1))) else walletDao.delete(wallet.id)
-            }
-            dao.dropSynced(d.kind, d.uid)
-        }
-    }
-
-    // The server rejects a request with a NUL character anywhere, which would stop every sync after it.
-    private fun String.withoutNul(): String = if ('\u0000' in this) replace("\u0000", "") else this
+    internal suspend fun pending(settingsAt: Long): SyncRequest =
+        items.changes().copy(settings = settings.syncedVersion().takeIf { it > settingsAt }?.let { SyncSettings(settings.syncedValues(), it) })
 
     companion object {
         /** The server takes up to 4 MB a request; staying near half leaves room for slow connections. */
@@ -249,10 +115,6 @@ class ServerSync(
 
         /** Bigger than the server accepts in one request, even alone, so it is left on this phone. */
         private const val MAX_ITEM_BYTES = 3_900_000
-
-        /** The years 1 to 9999, which is what the server can store. */
-        private const val MIN_TIME = -62_135_596_800_000L
-        private const val MAX_TIME = 253_402_300_799_999L
 
         /**
          * Splits [all] into requests of at most [maxBytes] of JSON and [MAX_BATCH_ITEMS] items: deletions and wallets

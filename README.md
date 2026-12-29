@@ -67,11 +67,23 @@ git config core.hooksPath .githooks
 
 Keep a copy of the key and its password somewhere off this machine too. If it is lost, no future release can update existing installs.
 
+## Google Drive backup
+
+Works only while signed in, with that account's Drive; it never passes through our backend.
+
+- **The backup** is `kashy-backup.json.gz` in the app's hidden folder (`drive.appdata` scope), which only Kashy can read: every wallet and entry, Recently deleted included, and the IDs of what was deleted for good.
+- **Back up now** first merges in what other devices backed up, by the same rules as syncing with the server (`SyncedItems.kt`), then uploads if anything differs. The new file goes up before the old one is deleted.
+- **Restore** merges, or replaces what is on the phone. Replacing counts as a change, so it also replaces what synced devices have.
+- **Automatic backup** does the same daily, every 3 days or weekly (daily at first), through WorkManager, on unmetered networks and when the battery isn't low. When Google wants the person to agree again, it pauses and Settings says so.
+- **Kashy entries**, a Google Sheet in the Kashy folder of My Drive (`drive.file` scope), is a copy for reading. Nothing reads it back.
+
+`DriveBackups.kt` writes the file; Kashy for Windows reads and writes the same one.
+
 ## Google setup
 
 Sign-in, sync and Drive uploads all use one Google Cloud project. A build without the values below works, but tapping **Sign in with Google** says it isn't set up, and Drive stays off.
 
-1. In the [Google Cloud console](https://console.cloud.google.com/), create a project and enable the **Google Drive API**. The `drive.file` scope only lets Kashy see the files it creates.
+1. In the [Google Cloud console](https://console.cloud.google.com/), create a project and enable the **Google Drive API**. Under **Data access**, add the scopes `https://www.googleapis.com/auth/drive.appdata` and `https://www.googleapis.com/auth/drive.file`. Neither lets Kashy see anything but its own files.
 2. Set up the **OAuth consent screen** (External). While it is in Testing, add each Google account that should be able to sign in as a test user.
 3. Create an **OAuth client ID** of type **Android** with package name `com.aungheinmin.kashy` and SHA-1 `1C:36:BE:68:16:F1:76:31:F5:0F:DE:F6:5F:82:83:8A:05:53:19:31` (the committed `app/debug.keystore`).
 4. Create a second **Android** OAuth client with the same package name and the release key's SHA-1. Android 9 and up see release builds as signed by the release key, Android 8 and debug builds by the debug key.
