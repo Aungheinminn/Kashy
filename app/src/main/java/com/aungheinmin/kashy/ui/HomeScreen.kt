@@ -132,13 +132,10 @@ fun HomeScreen(
             }
         },
     ) { padding ->
-        PullToSync(sync, padding.calculateTopPadding(), onFailed = { notify(res.getString(R.string.sync_failed)) }) {
+        SyncRefreshBox(sync, Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(
-                    top = padding.calculateTopPadding(),
-                    bottom = padding.calculateBottomPadding() + FAB_SPACE,
-                ),
+                contentPadding = PaddingValues(bottom = padding.calculateBottomPadding() + FAB_SPACE),
             ) {
                 if (updateVersion != null) {
                     item(key = "update") {

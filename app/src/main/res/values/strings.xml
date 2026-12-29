@@ -243,4 +243,14 @@ Tap + to record cash in or out.</string>
     <string name="update_downloading">Downloading… %1$d%%</string>
     <string name="update_installing">Installing…</string>
     <string name="update_failed">Couldn\'t update. Try again later.</string>
+    <string name="synced_line">✓ Synced</string>
+    <string name="sync_just_now">just now</string>
+    <string name="sync_today_at">today at %1$s</string>
+    <string name="sync_yesterday_at">yesterday at %1$s</string>
+    <string name="sync_date_at">%1$s at %2$s</string>
+    <string name="delete_countdown">Delete (%1$d)</string>
+    <plurals name="sync_minutes_ago">
+        <item quantity="one">%1$d minute ago</item>
+        <item quantity="other">%1$d minutes ago</item>
+    </plurals>
 </resources>
