@@ -91,14 +91,8 @@
     <string name="export">ထုတ်ယူမည်</string>
     <string name="export_failed">ဖိုင်ကို သိမ်း၍ မရပါ</string>
     <string name="google_drive">Google Drive</string>
-    <string name="drive_not_connected">Drive တွင် အရန်ဖိုင်များ သိမ်းရန် ချိတ်ဆက်ပါ</string>
-    <string name="connect">ချိတ်ဆက်မည်</string>
-    <string name="disconnect">ချိတ်ဆက်မှု ဖြုတ်မည်</string>
-    <string name="drive_connected">%s ဖြင့် ချိတ်ဆက်ထားသည်</string>
     <string name="drive_connect_failed">Google Drive နှင့် ချိတ်ဆက်၍ မရပါ</string>
-    <string name="drive_disconnected">Google Drive နှင့် ချိတ်ဆက်မှု ဖြုတ်ပြီးပါပြီ</string>
     <string name="upload_to_drive">Google Drive သို့ တင်မည်</string>
-    <string name="connect_and_upload">Google Drive ချိတ်ဆက်ပြီး တင်မည်</string>
     <string name="drive_file_hint">သင့် Drive ရှိ %s ဖိုဒါထဲသို့ သိမ်းမည်။</string>
     <string name="drive_sheet_hint">သင့် Drive ရှိ %s ဖိုဒါထဲသို့ Google Sheet အဖြစ် သိမ်းမည်။</string>
     <string name="drive_uploading">Google Drive သို့ တင်နေသည်…</string>
@@ -188,5 +182,47 @@
     </plurals>
     <plurals name="days_left">
         <item quantity="other">%d ရက် ကျန်သည်</item>
+    </plurals>
+    <string name="account">အကောင့်</string>
+    <string name="sign_in_with_google">Google ဖြင့် ဝင်မည်</string>
+    <string name="signing_in">ဝင်နေသည်…</string>
+    <string name="sign_in_hint">Google Drive သို့ အရန်ဖိုင်များ တင်ရန်</string>
+    <string name="sign_in_hint_sync">Google Drive သို့ အရန်ဖိုင်များ တင်ရန်နှင့် သင့်အခြားစက်များနှင့် စင့်ခ်လုပ်ရန်</string>
+    <string name="sign_out">ထွက်မည်</string>
+    <string name="sign_out_title">ထွက်မလား။</string>
+    <string name="sign_out_message">သင့်ပိုက်ဆံအိတ်များနှင့် စာရင်းများသည် ဤဖုန်းပေါ်တွင် ဆက်ရှိနေပါမည်။ အကောင့်ပြန်မဝင်မချင်း စင့်ခ်လုပ်ခြင်းနှင့် Google Drive ရပ်နေပါမည်။</string>
+    <string name="sign_in_failed">ဝင်၍မရပါ။ အင်တာနက်ချိတ်ဆက်မှုကို စစ်ဆေးပါ။</string>
+    <string name="sign_in_google_failed">Google ဖြင့် ဝင်၍မရပါ။ နောက်မှ ထပ်စမ်းကြည့်ပါ။</string>
+    <string name="sign_in_no_account">ဝင်ရန် ဤဖုန်းတွင် Google အကောင့်တစ်ခု ထည့်ပါ။</string>
+    <string name="sign_in_not_set_up">ဤဗားရှင်းတွင် အကောင့်ဝင်ခြင်းကို မပြင်ဆင်ထားပါ။</string>
+    <string name="retry">ထပ်စမ်းမည်</string>
+    <string name="sync_section">စက်များကြား စင့်ခ်လုပ်ခြင်း</string>
+    <string name="sync_request">ခွင့်ပြုချက် တောင်းမည်</string>
+    <string name="sync_request_hint">အတည်ပြုနိုင်ရန် သင့် Google အကောင့် ID နှင့် အီးမေးလ်ကို Kashy ဆာဗာသို့ ပို့ပါမည်</string>
+    <string name="sync_requested_hint">ခွင့်ပြုချက်ကို စောင့်နေပါသည်။ ခွင့်ပြုပြီးနောက် အက်ပ်ကို ဖွင့်သည့်အခါ စတင်ပါမည်။</string>
+    <string name="sync_blocked">သင့်အကောင့်အတွက် မရနိုင်ပါ</string>
+    <string name="sync_request_failed">တောင်းဆိုမှု ပို့၍မရပါ။ အင်တာနက်ချိတ်ဆက်မှုကို စစ်ဆေးပါ။</string>
+    <string name="sync_request_other_account">အကောင့်ဝင်ထားသော Google အကောင့်ကို ရွေးပါ။</string>
+    <string name="sync_now">ယခု စင့်ခ်လုပ်မည်</string>
+    <string name="syncing">စင့်ခ်လုပ်နေသည်…</string>
+    <string name="sync_failed">စင့်ခ်လုပ်၍ မရပါ</string>
+    <string name="sync_changes_waiting">စင့်ခ်လုပ်ရန် ပြောင်းလဲမှုများ ကျန်ပါသည်</string>
+    <string name="sync_last">နောက်ဆုံး စင့်ခ်လုပ်ချိန် %1$s</string>
+    <string name="delete_account">အကောင့်ဖျက်မည်</string>
+    <string name="delete_account_hint">Kashy ဆာဗာမှ သင့်ဒေတာများကို ဖယ်ရှားမည်</string>
+    <string name="delete_account_title">သင့် Kashy အကောင့်ကို ဖျက်မလား။</string>
+    <string name="delete_account_message">စင့်ခ်လုပ်ထားသော ပိုက်ဆံအိတ်များ၊ စာရင်းများနှင့် ဆက်တင်များကို Kashy ဆာဗာမှ ဖယ်ရှားပါမည်။ ဤဖုန်းနှင့် သင့် Google Drive ပေါ်ရှိ အရာများ ဆက်ရှိနေပါမည်။</string>
+    <string name="account_deleted">အကောင့်ဖျက်ပြီးပါပြီ</string>
+    <string name="delete_account_failed">အကောင့်ကို ဖျက်၍မရပါ</string>
+    <string name="drive_signed_out">သုံးရန် Google ဖြင့် ဝင်ပါ</string>
+    <string name="drive_uploads_to">အရန်ဖိုင်များ %1$s သို့ ရောက်ပါမည်</string>
+    <string name="synced_line">✓ စင့်ခ်လုပ်ပြီးပါပြီ</string>
+    <string name="sync_just_now">ယခုလေးတင်</string>
+    <string name="sync_today_at">ယနေ့ %1$s</string>
+    <string name="sync_yesterday_at">မနေ့က %1$s</string>
+    <string name="sync_date_at">%1$s %2$s</string>
+    <string name="delete_countdown">ဖျက်မည် (%1$d)</string>
+    <plurals name="sync_minutes_ago">
+        <item quantity="other">%1$d မိနစ်က</item>
     </plurals>
 </resources>

@@ -104,8 +104,8 @@ internal fun ExportSheet(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.align(Alignment.CenterHorizontally),
             )
-            OutlinedButton(onClick = { onUploadToDrive(format) }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
-                Text(stringResource(if (driveAccount != null) R.string.upload_to_drive else R.string.connect_and_upload))
+            OutlinedButton(onClick = { onUploadToDrive(format) }, enabled = driveAccount != null, modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
+                Text(stringResource(R.string.upload_to_drive))
             }
             Text(
                 stringResource(if (format == BackupFormat.CSV) R.string.drive_sheet_hint else R.string.drive_file_hint, EXPORT_FOLDER),

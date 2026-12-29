@@ -24,7 +24,7 @@ class BackupCodecTest {
     fun jsonRoundTrip() {
         val (decoded, format) = BackupCodec.decode(BackupCodec.encode(backup, BackupFormat.JSON, zone), zone)
         assertEquals(BackupFormat.JSON, format)
-        assertEquals(backup, decoded)
+        assertEquals(backup.content(), decoded.content())
     }
 
     @Test
@@ -53,7 +53,7 @@ class BackupCodecTest {
     @Test
     fun jsonKeepsAmountHistory() {
         val (decoded, _) = BackupCodec.decode(BackupCodec.encode(withHistory, BackupFormat.JSON, zone), zone)
-        assertEquals(withHistory, decoded)
+        assertEquals(withHistory.content(), decoded.content())
     }
 
     @Test
@@ -107,4 +107,11 @@ class BackupCodecTest {
             BackupCodec.readText(ByteArrayInputStream(ByteArray(6)), limit = 5)
         }
     }
+
+    /** Without the sync IDs and versions, which a file doesn't carry. */
+    private fun Backup.content() = copy(
+        wallets = wallets.map { it.copy(uid = "", changedAt = 0) },
+        entries = entries.map { it.copy(uid = "", changedAt = 0) },
+        amountHistory = amountHistory,
+    )
 }

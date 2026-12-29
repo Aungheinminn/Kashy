@@ -1,12 +1,91 @@
 package com.aungheinmin.kashy
 
 import android.app.Application
+import com.aungheinmin.kashy.data.AccountDeletion
+import com.aungheinmin.kashy.data.AccountRepository
+import com.aungheinmin.kashy.data.AccountState
+import com.aungheinmin.kashy.data.AuthApiException
 import com.aungheinmin.kashy.data.BackupRepository
+import com.aungheinmin.kashy.data.HttpAuthApi
+import com.aungheinmin.kashy.data.HttpSyncTransport
 import com.aungheinmin.kashy.data.KashyDatabase
+import com.aungheinmin.kashy.data.ServerSync
 import com.aungheinmin.kashy.data.Settings
+import com.aungheinmin.kashy.data.SyncAccess
+import com.aungheinmin.kashy.data.SyncController
+import com.aungheinmin.kashy.data.SyncInfo
+import com.aungheinmin.kashy.ui.isGoogleSignInConfigured
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 
 class KashyApp : Application() {
+    private val scope = MainScope()
     val database: KashyDatabase by lazy { KashyDatabase.create(this) }
     val settings: Settings by lazy { Settings(this) }
     val backups: BackupRepository by lazy { BackupRepository(database, settings) }
+
+    private val apiBaseUrl: String? get() = BuildConfig.API_BASE_URL.takeIf { isGoogleSignInConfigured && it.isNotBlank() }
+    val account: AccountRepository by lazy {
+        AccountRepository(this, apiBaseUrl?.let(::HttpAuthApi), enabled = isGoogleSignInConfigured)
+    }
+    private val serverSync: ServerSync? by lazy {
+        apiBaseUrl?.let { ServerSync(database, HttpSyncTransport(it), settings, ::keepWalletSelected) }
+    }
+    val sync: SyncController by lazy {
+        SyncController(scope, { account.sessionToken()?.takeIf { syncAllowed } }, account::onUnauthorized) { token ->
+            try {
+                account.sessionUserId()?.let { serverSync?.sync(token, it) }
+            } catch (e: AuthApiException) {
+                if (e.status == 403) account.refresh()
+                throw e
+            }
+        }
+    }
+    private val syncAllowed: Boolean get() = account.syncAccess.value == SyncAccess.APPROVED && settings.syncOn.value
+
+    /** Whether this phone syncs: signed in, approved on the server, and not switched off here. */
+    val canSync: Flow<Boolean> by lazy {
+        combine(account.state, account.syncAccess, settings.syncOn) { state, access, on ->
+            state is AccountState.SignedIn && access == SyncAccess.APPROVED && on
+        }.distinctUntilChanged()
+    }
+
+    /** Null in a build without the API URL, where there is no server account to delete. */
+    val accountDeletion: AccountDeletion? by lazy {
+        serverSync?.let { AccountDeletion(scope, account, sync::stop, it::forget) }
+    }
+    val syncInfo: Flow<SyncInfo?> get() = serverSync?.info() ?: flowOf(null)
+
+    /** Syncs, or finds out whether an account that can't yet has been approved; if so, [canSync] starts a sync. */
+    fun onOpened() {
+        if (account.syncAccess.value == SyncAccess.APPROVED) sync.sync() else scope.launch { account.refresh() }
+    }
+
+    /** Set while the activity is only being recreated, so coming back from it isn't counted as opening the app. */
+    var recreating = false
+
+    private fun keepWalletSelected(ids: List<Long>) {
+        if (settings.walletId.value !in ids) settings.setWalletId(ids.first())
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        scope.launch {
+            var first = true
+            canSync.collect { can ->
+                if (!can) {
+                    sync.stop()
+                } else {
+                    account.sessionUserId()?.let { serverSync?.claim(it) }
+                    // At startup, opening the app syncs.
+                    if (!first) sync.sync()
+                }
+                first = false
+            }
+        }
+    }
 }

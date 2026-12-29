@@ -32,7 +32,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -48,6 +47,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.aungheinmin.kashy.KashyApp
 import com.aungheinmin.kashy.R
 import com.aungheinmin.kashy.data.AmountStyle
 import com.aungheinmin.kashy.data.AppLanguage
@@ -61,6 +61,7 @@ import com.aungheinmin.kashy.data.ExportFolder
 import com.aungheinmin.kashy.data.GoogleDrive
 import com.aungheinmin.kashy.data.KyatLabel
 import com.aungheinmin.kashy.data.ThemeMode
+import com.aungheinmin.kashy.data.driveEmail
 import com.google.android.gms.common.api.ApiException
 import java.time.LocalDate
 import java.time.ZoneId
@@ -74,6 +75,7 @@ internal class PendingImport(val fileName: String, val backup: Backup, val forma
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel,
+    app: KashyApp,
     themeMode: ThemeMode,
     language: AppLanguage,
     style: AmountStyle,
@@ -93,7 +95,8 @@ fun SettingsScreen(
     val rates by viewModel.rates.collectAsStateWithLifecycle()
     val totalCurrency by viewModel.totalCurrency.collectAsStateWithLifecycle()
     var editingRate by rememberSaveable { mutableStateOf<Currency?>(null) }
-    val driveAccount by viewModel.driveAccount.collectAsStateWithLifecycle()
+    val accountState by app.account.state.collectAsStateWithLifecycle()
+    val driveAccount = accountState.driveEmail
     var driveBusy by remember { mutableStateOf(false) }
     var pendingDriveAction by remember { mutableStateOf<(suspend (token: String) -> Unit)?>(null) }
 
@@ -123,10 +126,10 @@ fun SettingsScreen(
         )
     }
 
-    /** Runs [action] with a Drive token, first showing Google's account and consent screens if access isn't granted yet. */
-    fun withDrive(action: suspend (token: String) -> Unit) {
+    /** Runs [action] with a Drive token for the signed-in account, first showing Google's consent screen if access isn't granted yet. */
+    fun withDrive(email: String, action: suspend (token: String) -> Unit) {
         scope.launch {
-            val result = runCatching { GoogleDrive.authorize(context) }.getOrElse {
+            val result = runCatching { GoogleDrive.authorize(context, email) }.getOrElse {
                 notifyDriveError(it)
                 return@launch
             }
@@ -143,31 +146,11 @@ fun SettingsScreen(
         }
     }
 
-    suspend fun connectDrive(token: String): String? {
-        driveBusy = true
-        val email = runCatching { GoogleDrive.accountEmail(context, token) }.getOrNull()
-        driveBusy = false
-        if (email == null) notify(res.getString(R.string.drive_connect_failed)) else viewModel.setDriveAccount(email)
-        return email
-    }
-
-    fun disconnectDrive() {
-        val email = driveAccount ?: return
-        scope.launch {
-            driveBusy = true
-            runCatching { GoogleDrive.disconnect(context, email) }
-            driveBusy = false
-            viewModel.setDriveAccount(null)
-            notify(res.getString(R.string.drive_disconnected))
-        }
-    }
-
-    fun uploadToDrive(format: BackupFormat) = withDrive { token ->
-        if (viewModel.driveAccount.value == null && connectDrive(token) == null) return@withDrive
+    fun uploadToDrive(format: BackupFormat, email: String) = withDrive(email) { token ->
         driveBusy = true
         notify(res.getString(R.string.drive_uploading))
         val result = runCatching {
-            GoogleDrive.upload(context, token, exportFileName(format), viewModel.encodeExport(format).text, format)
+            GoogleDrive.upload(context, email, token, exportFileName(format), viewModel.encodeExport(format).text, format)
         }
         driveBusy = false
         result.fold(
@@ -245,6 +228,8 @@ fun SettingsScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(bottom = padding.calculateBottomPadding() + 24.dp),
         ) {
+
+            AccountSection(app) { message, action -> notify(message, action?.let { res.getString(R.string.retry) }, action ?: {}) }
 
             SectionHeader(stringResource(R.string.appearance))
             SettingsCard {
@@ -383,19 +368,11 @@ fun SettingsScreen(
             SettingsCard {
                 SettingsRow(
                     title = stringResource(R.string.google_drive),
-                    subtitle = driveAccount ?: stringResource(R.string.drive_not_connected),
+                    subtitle = driveAccount?.let { stringResource(R.string.drive_uploads_to, it) } ?: stringResource(R.string.drive_signed_out),
+                    enabled = driveAccount != null,
+                    onClick = { exporting = true },
                 ) {
-                    if (driveBusy) {
-                        CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                    } else if (driveAccount == null) {
-                        TextButton(onClick = {
-                            withDrive { token ->
-                                connectDrive(token)?.let { notify(res.getString(R.string.drive_connected, it)) }
-                            }
-                        }) { Text(stringResource(R.string.connect)) }
-                    } else {
-                        TextButton(onClick = { disconnectDrive() }) { Text(stringResource(R.string.disconnect)) }
-                    }
+                    if (driveBusy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp) else if (driveAccount != null) Chevron()
                 }
                 RowDivider()
                 SettingsRow(
@@ -454,7 +431,7 @@ fun SettingsScreen(
             },
             onUploadToDrive = { format ->
                 exporting = false
-                uploadToDrive(format)
+                driveAccount?.let { uploadToDrive(format, it) }
             },
         )
     }

@@ -50,16 +50,31 @@ class MainActivity : ComponentActivity() {
         super.attachBaseContext(newBase.createConfigurationContext(config))
     }
 
+    override fun onStart() {
+        super.onStart()
+        val app = application as KashyApp
+        if (app.recreating) app.recreating = false else app.onOpened()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        val app = application as KashyApp
+        app.recreating = isChangingConfigurations
+        if (!isChangingConfigurations) app.sync.syncInBackground()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val settings = (application as KashyApp).settings
+        val app = application as KashyApp
+        val settings = app.settings
         amountStyle = settings.amountStyle.value
         setContent {
             val themeMode by settings.themeMode.collectAsStateWithLifecycle()
             val shortAmounts by settings.shortAmounts.collectAsStateWithLifecycle()
             val language by settings.language.collectAsStateWithLifecycle()
             val style by settings.amountStyle.collectAsStateWithLifecycle()
+            val canSync by app.canSync.collectAsStateWithLifecycle(false)
             SideEffect { amountStyle = style }
             LaunchedEffect(language) { if (language != startLanguage) recreate() }
             KashyTheme(mode = themeMode) {
@@ -73,12 +88,14 @@ class MainActivity : ComponentActivity() {
                     when (stack.last()) {
                         Screen.HOME -> HomeScreen(
                             viewModel = homeViewModel,
+                            sync = app.sync.takeIf { canSync },
                             onOpenWallets = { push(Screen.WALLETS) },
                             onCreateWallet = { push(Screen.CREATE_WALLET) },
                             onOpenSettings = { push(Screen.SETTINGS) },
                         )
                         Screen.SETTINGS -> SettingsScreen(
                             viewModel = viewModel(factory = SettingsViewModel.Factory),
+                            app = app,
                             themeMode = themeMode,
                             language = language,
                             style = style,

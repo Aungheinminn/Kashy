@@ -164,12 +164,16 @@ class HomeViewModel(
                 return@launch
             }
             database.withTransaction {
+                val now = System.currentTimeMillis()
                 // The stored row, not the one the sheet opened with, so two quick saves can't record the same old amount twice.
                 val stored = entryDao.get(existing.id)
+                // A sync can remove the entry or its wallet while the sheet is open.
+                val wallet = walletDao.get(existing.walletId) ?: return@withTransaction
                 if (stored != null && stored.amount != amount) {
-                    entryDao.insertAmountChange(AmountChange(entryId = existing.id, amount = stored.amount, changedAt = System.currentTimeMillis()))
+                    entryDao.insertAmountChange(AmountChange(entryId = existing.id, amount = stored.amount, changedAt = now))
                 }
-                entryDao.upsert(existing.copy(type = type, amount = amount, note = note, timestamp = timestamp))
+                val version = maxOf(now, (stored ?: existing).changedAt + 1)
+                entryDao.upsert(existing.copy(type = type, amount = amount, note = note, timestamp = timestamp, walletId = wallet.id, changedAt = version))
             }
         }
     }

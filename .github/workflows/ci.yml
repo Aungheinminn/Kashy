@@ -27,6 +27,9 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v5
       - run: ./gradlew testDebugUnitTest assembleDebug
+        env:
+          KASHY_WEB_CLIENT_ID: ${{ vars.KASHY_WEB_CLIENT_ID }}
+          KASHY_API_BASE_URL: ${{ vars.KASHY_API_BASE_URL }}
       - name: Check the Room schema is committed
         run: |
           # Migrations are written against these files, so a schema change must land with the code that made it.

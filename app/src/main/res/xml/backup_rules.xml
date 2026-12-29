@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 11 and lower. Kashy has no server, so this backup is the only copy that survives a lost phone. -->
+<!-- Android 11 and lower. Without sync, this backup is the only copy that survives a lost phone. The "account"
+     preferences file, the sign-in session, is left out so it never moves to another phone. -->
 <full-backup-content>
     <!-- The whole folder, so kashy.db travels with its -wal file. -->
     <include domain="database" path="." />
