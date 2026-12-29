@@ -75,7 +75,7 @@ Works only while signed in, with that account's Drive; it never passes through o
 - **Back up now** first merges in what other devices backed up, by the same rules as syncing with the server (`SyncedItems.kt`), then uploads if anything differs. The new file goes up before the old one is deleted.
 - **Restore** merges, or replaces what is on the phone. Replacing counts as a change, so it also replaces what synced devices have.
 - **Automatic backup** does the same daily, every 3 days or weekly (daily at first), through WorkManager, on unmetered networks and when the battery isn't low. When Google wants the person to agree again, it pauses and Settings says so.
-- **Kashy entries**, a Google Sheet in the Kashy folder of My Drive (`drive.file` scope), is a copy for reading. Nothing reads it back.
+- **Kashy entries**, a Google Sheet in the same My Drive folder as exports (`drive.file` scope), is a copy for reading. Nothing reads it back.
 
 `DriveBackups.kt` writes the file; Kashy for Windows reads and writes the same one.
 
