@@ -53,7 +53,8 @@ suspend fun requestGoogleSignIn(activity: Context, credentialManager: Credential
         idToken = google.idToken,
         profile = GoogleProfile(
             name = google.displayName,
-            email = google.email,
+            // The library calls the email address the credential's id.
+            email = google.id,
             photoUrl = google.profilePictureUri?.toString(),
         ),
     )
