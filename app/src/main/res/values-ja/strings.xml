@@ -216,4 +216,13 @@
     <string name="delete_account_failed">アカウントを削除できませんでした</string>
     <string name="drive_signed_out">使うには Google でログインしてください</string>
     <string name="drive_uploads_to">バックアップ先: %1$s</string>
+    <string name="synced_line">✓ 同期しました</string>
+    <string name="sync_just_now">たった今</string>
+    <string name="sync_today_at">今日 %1$s</string>
+    <string name="sync_yesterday_at">昨日 %1$s</string>
+    <string name="sync_date_at">%1$s %2$s</string>
+    <string name="delete_countdown">削除 (%1$d)</string>
+    <plurals name="sync_minutes_ago">
+        <item quantity="other">%1$d 分前</item>
+    </plurals>
 </resources>

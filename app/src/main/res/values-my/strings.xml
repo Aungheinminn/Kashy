@@ -216,4 +216,13 @@
     <string name="delete_account_failed">အကောင့်ကို ဖျက်၍မရပါ</string>
     <string name="drive_signed_out">သုံးရန် Google ဖြင့် ဝင်ပါ</string>
     <string name="drive_uploads_to">အရန်ဖိုင်များ %1$s သို့ ရောက်ပါမည်</string>
+    <string name="synced_line">✓ စင့်ခ်လုပ်ပြီးပါပြီ</string>
+    <string name="sync_just_now">ယခုလေးတင်</string>
+    <string name="sync_today_at">ယနေ့ %1$s</string>
+    <string name="sync_yesterday_at">မနေ့က %1$s</string>
+    <string name="sync_date_at">%1$s %2$s</string>
+    <string name="delete_countdown">ဖျက်မည် (%1$d)</string>
+    <plurals name="sync_minutes_ago">
+        <item quantity="other">လွန်ခဲ့သော %1$d မိနစ်က</item>
+    </plurals>
 </resources>

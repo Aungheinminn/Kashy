@@ -7,7 +7,7 @@ Kotlin, Jetpack Compose (Material 3), Room. The app always works from a local SQ
 
 ## Sync
 
-Each account is approved on the server first; the backend's README says how. The person asks with **Request access** in Settings, and the app finds out it was approved when it is next opened. An approved phone syncs when the app opens, when the list is pulled down, from **Sync now**, and quietly on leaving the app.
+Each account is approved on the server first; the backend's README says how. The person asks with **Request access** in Settings, and the app finds out it was approved when it is next opened. An approved phone syncs when the app opens, when the list is pulled down, from **Sync now**, and quietly on leaving the app. The home screen shows it at the top: Syncing…, ✓ Synced, or Couldn't sync with Retry.
 
 - **What syncs:** wallets, entries (including Recently deleted and amount history), theme, language, amount style, the totals currency and exchange rates. The selected wallet and the sync switch stay on the phone.
 - **How:** every wallet and entry has a `uid` that is the same on every device and a `changedAt`. A sync pulls what changed since the last one, then sends what changed here. The latest change to an item wins.

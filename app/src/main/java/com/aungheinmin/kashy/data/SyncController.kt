@@ -16,8 +16,8 @@ enum class SyncStatus { IDLE, SYNCING, SYNCED, FAILED }
 
 /**
  * Runs server syncs one at a time; a trigger while one is running is dropped. A sync the person can see retries a
- * network error, timeout or server error at most [retryDelays].size times, then shows [SyncStatus.FAILED]. The
- * sync on leaving the app makes a single attempt. Does nothing without a session [token].
+ * network error, timeout or server error at most [retryDelays].size times, then shows [SyncStatus.FAILED]. Retry
+ * and the sync on leaving the app make a single attempt. Does nothing without a session [token].
  */
 class SyncController(
     private val scope: CoroutineScope,
@@ -38,6 +38,9 @@ class SyncController(
 
     /** Opening the app, pulling the list down or Sync now. */
     fun sync(): Job? = start(retries = true, visible = true)
+
+    /** The Retry button after "Couldn't sync": exactly one more attempt. */
+    fun retry(): Job? = start(retries = false, visible = true)
 
     /** Leaving the app: one attempt, and nothing shows whatever happens. */
     fun syncInBackground(): Job? = start(retries = false, visible = false)
