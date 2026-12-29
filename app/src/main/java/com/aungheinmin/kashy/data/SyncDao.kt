@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.Flow
 /**
  * A wallet or entry as the server last had it: [changedAt] is the version this phone sent or received. A local row
  * whose changedAt differs has changes to send, and a row here with nothing left on the phone was deleted for good,
- * so its tombstone has to go up.
+ * so its tombstone has to go up. The backup in Google Drive has rows of its own, under other kinds; see [SyncedItems].
  */
 @Entity(tableName = "synced", primaryKeys = ["kind", "uid"])
 data class SyncedItem(val kind: String, val uid: String, val changedAt: Long)
@@ -42,8 +42,8 @@ interface SyncDao {
     @Query("DELETE FROM synced WHERE kind = :kind AND uid = :uid")
     suspend fun dropSynced(kind: String, uid: String)
 
-    @Query("DELETE FROM synced")
-    suspend fun clearSynced()
+    @Query("DELETE FROM synced WHERE kind = :kind")
+    suspend fun dropSyncedKind(kind: String)
 
     @Query("SELECT * FROM sync_meta WHERE id = 0")
     suspend fun meta(): SyncMeta?

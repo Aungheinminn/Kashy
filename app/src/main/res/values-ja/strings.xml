@@ -198,7 +198,6 @@
     <string name="retry">再試行</string>
     <string name="sync_section">端末間の同期</string>
     <string name="sync_request">利用を申請</string>
-    <string name="sync_request_hint">承認のため、Google アカウントの ID とメールアドレスを Kashy のサーバーに送ります</string>
     <string name="sync_requested_hint">承認待ちです。承認後にアプリを開くと有効になります。</string>
     <string name="sync_blocked">お使いのアカウントでは利用できません</string>
     <string name="sync_request_failed">申請を送信できませんでした。接続を確認してください。</string>
@@ -237,4 +236,28 @@
     <plurals name="sync_minutes_ago">
         <item quantity="other">%1$d 分前</item>
     </plurals>
+    <string name="drive_back_up">今すぐバックアップ</string>
+    <string name="drive_restore">ドライブから復元</string>
+    <string name="drive_working">処理中…</string>
+    <string name="drive_last_backup">最終バックアップ %1$s</string>
+    <string name="drive_backed_up">Google ドライブにバックアップしました</string>
+    <string name="drive_backed_up_merged">バックアップしました。ほかの端末から %1$d 件追加、%2$d 件更新しました。</string>
+    <string name="drive_sheet_failed">バックアップしましたが、Google スプレッドシートのコピーは更新できませんでした。しばらくしてからお試しください。</string>
+    <string name="drive_up_to_date">すでに最新です</string>
+    <string name="drive_restored">復元しました。%1$d 件追加、%2$d 件更新。</string>
+    <string name="drive_replaced">バックアップの内容に置き換えました</string>
+    <string name="drive_no_backup">Google ドライブにはまだバックアップがありません。</string>
+    <string name="drive_offline">Google ドライブに接続できませんでした。接続を確認してください。</string>
+    <string name="drive_unreadable">Google ドライブのバックアップを読み込めませんでした。新しいバージョンの Kashy のものかもしれません。</string>
+    <string name="restore_message">「統合」はこの端末の記録を残したままバックアップの記録を追加します。「置き換え」はこの端末をバックアップと同じ内容にします。</string>
+    <string name="restore_replace_warning">バックアップにないものは、この端末と同期中の端末からすべて削除されます。元に戻せません。</string>
+    <string name="restore_merge">統合</string>
+    <string name="restore_replace">置き換え</string>
+    <string name="auto_backup">自動バックアップ</string>
+    <string name="auto_backup_off">オフ</string>
+    <string name="auto_backup_daily">毎日</string>
+    <string name="auto_backup_every_3_days">3日ごと</string>
+    <string name="auto_backup_weekly">毎週</string>
+    <string name="auto_backup_hint">Wi-Fi 接続時で、電池残量が十分なときだけ行います。正確な時刻は Android が決めます。</string>
+    <string name="auto_backup_paused">Google へのアクセスをもう一度許可する必要があるため停止中です。「今すぐバックアップ」をタップしてください。</string>
 </resources>

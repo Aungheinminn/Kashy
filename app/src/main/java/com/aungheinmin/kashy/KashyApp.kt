@@ -5,7 +5,11 @@ import com.aungheinmin.kashy.data.AccountDeletion
 import com.aungheinmin.kashy.data.AccountRepository
 import com.aungheinmin.kashy.data.AccountState
 import com.aungheinmin.kashy.data.AuthApiException
+import com.aungheinmin.kashy.data.AutoBackup
+import com.aungheinmin.kashy.data.AutoBackupInterval
 import com.aungheinmin.kashy.data.BackupRepository
+import com.aungheinmin.kashy.data.DriveBackups
+import com.aungheinmin.kashy.data.GoogleDrive
 import com.aungheinmin.kashy.data.HttpAuthApi
 import com.aungheinmin.kashy.data.HttpSyncTransport
 import com.aungheinmin.kashy.data.KashyDatabase
@@ -15,6 +19,7 @@ import com.aungheinmin.kashy.data.SyncAccess
 import com.aungheinmin.kashy.data.SyncController
 import com.aungheinmin.kashy.data.SyncInfo
 import com.aungheinmin.kashy.data.Updater
+import com.aungheinmin.kashy.data.driveEmail
 import com.aungheinmin.kashy.ui.isGoogleSignInConfigured
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.Flow
@@ -36,6 +41,10 @@ class KashyApp : Application() {
     private val serverSync: ServerSync? by lazy {
         apiBaseUrl?.let { ServerSync(database, HttpSyncTransport(it), settings, ::keepWalletSelected) }
     }
+    val driveBackups: DriveBackups by lazy {
+        DriveBackups(this, database, scope, { account.state.value.driveEmail }, backups::export, ::keepWalletSelected)
+    }
+    val autoBackup: AutoBackup by lazy { AutoBackup(driveBackups, account.state, { GoogleDrive.quietToken(this, it) }) }
     val sync: SyncController by lazy {
         SyncController(scope, { account.sessionToken()?.takeIf { syncAllowed } }, account::onUnauthorized) { token ->
             try {
@@ -79,6 +88,19 @@ class KashyApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        scope.launch {
+            var first = true
+            combine(account.state, settings.autoBackup) { state, interval ->
+                if (state.driveEmail == null) AutoBackupInterval.OFF else interval
+            }.distinctUntilChanged().collect {
+                // Nothing to cancel at startup; a leftover run cancels itself. This keeps WorkManager unloaded then.
+                if (!first || it != AutoBackupInterval.OFF) AutoBackupWorker.schedule(this@KashyApp, it)
+                first = false
+            }
+        }
+        scope.launch {
+            account.state.collect { if (it == AccountState.SignedOut) driveBackups.stop() }
+        }
         scope.launch {
             var first = true
             canSync.collect { can ->

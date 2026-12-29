@@ -198,7 +198,6 @@
     <string name="retry">ထပ်စမ်းမည်</string>
     <string name="sync_section">စက်များကြား စင့်ခ်လုပ်ခြင်း</string>
     <string name="sync_request">ခွင့်ပြုချက် တောင်းမည်</string>
-    <string name="sync_request_hint">အတည်ပြုနိုင်ရန် သင့် Google အကောင့် ID နှင့် အီးမေးလ်ကို Kashy ဆာဗာသို့ ပို့ပါမည်</string>
     <string name="sync_requested_hint">ခွင့်ပြုချက်ကို စောင့်နေပါသည်။ ခွင့်ပြုပြီးနောက် အက်ပ်ကို ဖွင့်သည့်အခါ စတင်ပါမည်။</string>
     <string name="sync_blocked">သင့်အကောင့်အတွက် မရနိုင်ပါ</string>
     <string name="sync_request_failed">တောင်းဆိုမှု ပို့၍မရပါ။ အင်တာနက်ချိတ်ဆက်မှုကို စစ်ဆေးပါ။</string>
@@ -237,4 +236,28 @@
     <plurals name="sync_minutes_ago">
         <item quantity="other">%1$d မိနစ်က</item>
     </plurals>
+    <string name="drive_back_up">ယခု အရန်သိမ်းမည်</string>
+    <string name="drive_restore">Drive မှ ပြန်ယူမည်</string>
+    <string name="drive_working">လုပ်ဆောင်နေသည်…</string>
+    <string name="drive_last_backup">နောက်ဆုံး အရန်သိမ်းချိန် %1$s</string>
+    <string name="drive_backed_up">Google Drive သို့ အရန်သိမ်းပြီးပါပြီ</string>
+    <string name="drive_backed_up_merged">အရန်သိမ်းပြီးပါပြီ။ အခြားစက်များမှ စာရင်း %1$d ခု ထည့်ပြီး %2$d ခု ပြင်ဆင်ပြီး။</string>
+    <string name="drive_sheet_failed">အရန်သိမ်းပြီးပါပြီ၊ သို့သော် Google Sheet မိတ္တူကို အပ်ဒိတ်လုပ်၍ မရပါ။ နောက်မှ ထပ်စမ်းပါ။</string>
+    <string name="drive_up_to_date">အားလုံး အရန်သိမ်းပြီးသား ဖြစ်ပါသည်</string>
+    <string name="drive_restored">ပြန်ယူပြီးပါပြီ။ %1$d ခု ထည့်ပြီး %2$d ခု ပြင်ဆင်ပြီး။</string>
+    <string name="drive_replaced">အရန်ဖိုင်ဖြင့် အစားထိုးပြီးပါပြီ</string>
+    <string name="drive_no_backup">Google Drive တွင် အရန်သိမ်းထားခြင်း မရှိသေးပါ။</string>
+    <string name="drive_offline">Google Drive သို့ ချိတ်ဆက်၍မရပါ။ အင်တာနက်ချိတ်ဆက်မှုကို စစ်ဆေးပါ။</string>
+    <string name="drive_unreadable">Google Drive ရှိ အရန်ဖိုင်ကို ဖတ်၍မရပါ။ Kashy ဗားရှင်းအသစ်ဖြင့် သိမ်းထားခြင်း ဖြစ်နိုင်ပါသည်။</string>
+    <string name="restore_message">ပေါင်းမည် သည် ဤဖုန်းရှိ စာရင်းများကို ထားပြီး အရန်ဖိုင်မှ စာရင်းများကို ထည့်ပေးပါသည်။ အစားထိုးမည် သည် ဤဖုန်းကို အရန်ဖိုင်အတိုင်း ဖြစ်စေပါသည်။</string>
+    <string name="restore_replace_warning">အရန်ဖိုင်တွင် မပါသော အရာအားလုံးကို ဤဖုန်းနှင့် စင့်ခ်လုပ်ထားသော စက်များမှ ဖယ်ရှားပါမည်။ ပြန်ပြင်၍ မရပါ။</string>
+    <string name="restore_merge">ပေါင်းမည်</string>
+    <string name="restore_replace">အစားထိုးမည်</string>
+    <string name="auto_backup">အလိုအလျောက် အရန်သိမ်းခြင်း</string>
+    <string name="auto_backup_off">ပိတ်</string>
+    <string name="auto_backup_daily">နေ့တိုင်း</string>
+    <string name="auto_backup_every_3_days">၃ ရက်</string>
+    <string name="auto_backup_weekly">အပတ်တိုင်း</string>
+    <string name="auto_backup_hint">Wi-Fi ချိတ်ထားပြီး ဘက်ထရီ မနည်းသည့်အခါမှသာ လုပ်ပါသည်။ အချိန်အတိအကျကို Android က ရွေးပါသည်။</string>
+    <string name="auto_backup_paused">Google က ခွင့်ပြုချက် ထပ်မံလိုအပ်သဖြင့် ခဏရပ်ထားပါသည်။ ပြင်ရန် “ယခု အရန်သိမ်းမည်” ကို နှိပ်ပါ။</string>
 </resources>

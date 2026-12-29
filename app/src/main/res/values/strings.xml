@@ -213,7 +213,6 @@ Tap + to record cash in or out.</string>
     <string name="retry">Retry</string>
     <string name="sync_section">Sync between devices</string>
     <string name="sync_request">Request access</string>
-    <string name="sync_request_hint">Sends your Google account ID and email to the Kashy server for approval</string>
     <string name="sync_requested_hint">Waiting for approval. Turns on when you open the app after that.</string>
     <string name="sync_blocked">Isn\'t available for your account</string>
     <string name="sync_request_failed">Couldn\'t send the request. Check your connection.</string>
@@ -253,4 +252,28 @@ Tap + to record cash in or out.</string>
         <item quantity="one">%1$d min ago</item>
         <item quantity="other">%1$d min ago</item>
     </plurals>
+    <string name="drive_back_up">Back up now</string>
+    <string name="drive_restore">Restore from Drive</string>
+    <string name="drive_working">Working…</string>
+    <string name="drive_last_backup">Last backup %1$s</string>
+    <string name="drive_backed_up">Backed up to Google Drive</string>
+    <string name="drive_backed_up_merged">Backed up. %1$d entries added and %2$d updated from your other devices.</string>
+    <string name="drive_sheet_failed">Backed up, but the Google Sheet copy couldn\'t be updated. Try again later.</string>
+    <string name="drive_up_to_date">Already up to date</string>
+    <string name="drive_restored">Restored. %1$d added, %2$d updated.</string>
+    <string name="drive_replaced">Replaced with the backup</string>
+    <string name="drive_no_backup">There\'s no backup in Google Drive yet.</string>
+    <string name="drive_offline">Couldn\'t reach Google Drive. Check your connection.</string>
+    <string name="drive_unreadable">The backup in Google Drive couldn\'t be read. It may be from a newer version of Kashy.</string>
+    <string name="restore_message">Merge keeps what is on this phone and adds what is in your backup. Replace makes this phone match the backup.</string>
+    <string name="restore_replace_warning">Everything on this phone that isn\'t in the backup is removed, and on your synced devices too. This can\'t be undone.</string>
+    <string name="restore_merge">Merge</string>
+    <string name="restore_replace">Replace</string>
+    <string name="auto_backup">Automatic backup</string>
+    <string name="auto_backup_off">Off</string>
+    <string name="auto_backup_daily">Daily</string>
+    <string name="auto_backup_every_3_days">3 days</string>
+    <string name="auto_backup_weekly">Weekly</string>
+    <string name="auto_backup_hint">Only on Wi-Fi and when the battery isn\'t low. Android picks the exact time.</string>
+    <string name="auto_backup_paused">Paused because Google needs you to allow access again. Tap Back up now to fix it.</string>
 </resources>
