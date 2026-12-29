@@ -22,11 +22,14 @@ interface WalletDao {
     @Query("SELECT * FROM wallets ORDER BY id")
     suspend fun getAll(): List<Wallet>
 
+    @Query("SELECT * FROM wallets WHERE id = :id")
+    suspend fun get(id: Long): Wallet?
+
     @Insert
     suspend fun insert(wallet: Wallet): Long
 
-    @Query("UPDATE wallets SET name = :name, emoji = :emoji WHERE id = :id")
-    suspend fun updateDetails(id: Long, name: String, emoji: String)
+    @Query("UPDATE wallets SET name = :name, emoji = :emoji, changedAt = MAX(:at, changedAt + 1) WHERE id = :id")
+    suspend fun updateDetails(id: Long, name: String, emoji: String, at: Long = System.currentTimeMillis())
 
     @Query("DELETE FROM wallets WHERE id = :id")
     suspend fun delete(id: Long)

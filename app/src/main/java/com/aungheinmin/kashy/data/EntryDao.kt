@@ -26,11 +26,11 @@ interface EntryDao {
     @Query("SELECT COUNT(*) FROM entries WHERE deletedAt IS NOT NULL")
     fun observeDeletedCount(): Flow<Int>
 
-    @Query("UPDATE entries SET deletedAt = :at WHERE id IN (:ids)")
+    @Query("UPDATE entries SET deletedAt = :at, changedAt = MAX(:at, changedAt + 1) WHERE id IN (:ids)")
     suspend fun markDeleted(ids: List<Long>, at: Long)
 
-    @Query("UPDATE entries SET deletedAt = NULL WHERE id IN (:ids)")
-    suspend fun restore(ids: List<Long>)
+    @Query("UPDATE entries SET deletedAt = NULL, changedAt = MAX(:at, changedAt + 1) WHERE id IN (:ids)")
+    suspend fun restore(ids: List<Long>, at: Long = System.currentTimeMillis())
 
     /** Only touches entries already in Recently deleted, so a stale id can never remove a live entry. */
     @Query("DELETE FROM entries WHERE id IN (:ids) AND deletedAt IS NOT NULL")

@@ -7,7 +7,6 @@ import com.google.android.gms.auth.api.identity.AuthorizationRequest
 import com.google.android.gms.auth.api.identity.AuthorizationResult
 import com.google.android.gms.auth.api.identity.ClearTokenRequest
 import com.google.android.gms.auth.api.identity.Identity
-import com.google.android.gms.auth.api.identity.RevokeAccessRequest
 import com.google.android.gms.common.api.Scope
 import com.google.android.gms.tasks.Task
 import kotlinx.coroutines.Dispatchers
@@ -37,28 +36,18 @@ object GoogleDrive {
     private const val FOLDER_MIME = "application/vnd.google-apps.folder"
     private const val SHEET_MIME = "application/vnd.google-apps.spreadsheet"
 
-    /** When the result has a resolution, the user still has to pick an account or grant access. */
-    suspend fun authorize(context: Context): AuthorizationResult =
+    /** Access for [email], the account signed in with. When the result has a resolution, the user still has to grant it. */
+    suspend fun authorize(context: Context, email: String): AuthorizationResult =
         Identity.getAuthorizationClient(context)
-            .authorize(AuthorizationRequest.builder().setRequestedScopes(listOf(SCOPE)).build())
+            .authorize(AuthorizationRequest.builder().setAccount(Account(email, "com.google")).setRequestedScopes(listOf(SCOPE)).build())
             .await()
 
     fun resultFromIntent(context: Context, data: Intent?): AuthorizationResult =
         Identity.getAuthorizationClient(context).getAuthorizationResultFromIntent(data)
 
-    suspend fun disconnect(context: Context, email: String) {
-        Identity.getAuthorizationClient(context)
-            .revokeAccess(RevokeAccessRequest.builder().setAccount(Account(email, "com.google")).setScopes(listOf(SCOPE)).build())
-            .await()
-    }
-
-    suspend fun accountEmail(context: Context, token: String): String = call(context, token) { t ->
-        JSONObject(request("GET", "$API/about?fields=user(emailAddress)", t)).getJSONObject("user").getString("emailAddress")
-    }
-
     /** A CSV is converted to a Google Sheet on upload; JSON stays a plain file so it can be imported back. */
-    suspend fun upload(context: Context, token: String, fileName: String, text: String, format: BackupFormat): DriveFile =
-        call(context, token) { t ->
+    suspend fun upload(context: Context, email: String, token: String, fileName: String, text: String, format: BackupFormat): DriveFile =
+        call(context, email, token) { t ->
             val metadata = JSONObject().put("parents", JSONArray().put(folderId(t)))
             val content = when (format) {
                 BackupFormat.JSON -> {
@@ -101,14 +90,14 @@ object GoogleDrive {
     }
 
     /** Play services can hand back a cached token that has since expired or been revoked; on 401 it is cleared and fetched once more. */
-    private suspend fun <T> call(context: Context, token: String, block: (String) -> T): T =
+    private suspend fun <T> call(context: Context, email: String, token: String, block: (String) -> T): T =
         try {
             withContext(Dispatchers.IO) { block(token) }
         } catch (e: DriveHttpException) {
             if (e.code != HttpURLConnection.HTTP_UNAUTHORIZED) throw e
             val client = Identity.getAuthorizationClient(context)
             client.clearToken(ClearTokenRequest.builder().setToken(token).build()).await()
-            val fresh = authorize(context).accessToken ?: throw e
+            val fresh = authorize(context, email).accessToken ?: throw e
             withContext(Dispatchers.IO) { block(fresh) }
         }
 

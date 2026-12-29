@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -58,7 +59,9 @@ class RecentlyDeletedTest {
 
         entryDao.restore(listOf(id))
 
-        assertEquals(listOf(lunch.copy(id = id)), entryDao.getAll())
+        val restored = entryDao.getAll().single()
+        assertEquals(lunch.copy(id = id, changedAt = restored.changedAt), restored)
+        assertTrue(restored.changedAt > lunch.changedAt)
         assertEquals(listOf(25_000L), entryDao.observeAmountChanges(id).first().map { it.amount })
         assertEquals(emptyList<Entry>(), entryDao.observeDeleted().first())
     }

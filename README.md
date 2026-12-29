@@ -3,7 +3,18 @@ Android app to track cash in and cash out
 
 ## Stack
 
-Kotlin, Jetpack Compose (Material 3), Room. All data is stored on the device in a local SQLite database (`kashy.db`); there is no server. The only network use is the optional Google Drive upload in Settings.
+Kotlin, Jetpack Compose (Material 3), Room. The app always works from a local SQLite database (`kashy.db`), signed in or not. Signing in with Google in Settings is optional. It turns on uploads to Google Drive, and syncing wallets and entries with the account's other devices through [kashy-backend](https://github.com/Aungheinminn/kashy-backend).
+
+## Sync
+
+Each account is approved on the server first; the backend's README says how. The person asks with **Request access** in Settings, and the app finds out it was approved when it is next opened. An approved phone syncs when the app opens, when the list is pulled down, from **Sync now**, and quietly on leaving the app.
+
+- **What syncs:** wallets, entries (including Recently deleted and amount history), theme, language, amount style, the totals currency and exchange rates. The selected wallet and the sync switch stay on the phone.
+- **How:** every wallet and entry has a `uid` that is the same on every device and a `changedAt`. A sync pulls what changed since the last one, then sends what changed here. The latest change to an item wins.
+- **Deleting a wallet** deletes its entries on every device, unless another device added entries to it that hadn't synced yet. Those and the wallet stay.
+- **Signing out** keeps everything on the phone. **Delete account** removes the account's data from the server only.
+
+The rules are in `ServerSync.kt`; the server's half is `pkg/cashsync` in the backend.
 
 ## Building
 
@@ -50,14 +61,20 @@ git config core.hooksPath .githooks
 
 Keep a copy of the key and its password somewhere off this machine too. If it is lost, no future release can update existing installs.
 
-## Google Drive setup
+## Google setup
 
-Uploading to Drive uses the `drive.file` scope, so Kashy only sees the files it creates. Google only hands out tokens to an app registered in a Cloud project:
+Sign-in, sync and Drive uploads all use one Google Cloud project. A build without the values below works, but tapping **Sign in with Google** says it isn't set up, and Drive stays off.
 
-1. In the [Google Cloud console](https://console.cloud.google.com/), create a project and enable the **Google Drive API**.
-2. Set up the **OAuth consent screen** (External). While it is in Testing, add each Google account that should be able to connect as a test user.
+1. In the [Google Cloud console](https://console.cloud.google.com/), create a project and enable the **Google Drive API**. The `drive.file` scope only lets Kashy see the files it creates.
+2. Set up the **OAuth consent screen** (External). While it is in Testing, add each Google account that should be able to sign in as a test user.
 3. Create an **OAuth client ID** of type **Android** with package name `com.aungheinmin.kashy` and SHA-1 `1C:36:BE:68:16:F1:76:31:F5:0F:DE:F6:5F:82:83:8A:05:53:19:31` (the committed `app/debug.keystore`).
-
 4. Create a second **Android** OAuth client with the same package name and the release key's SHA-1. Android 9 and up see release builds as signed by the release key, Android 8 and debug builds by the debug key.
+5. Create a **Web application** client. Its client ID goes into the app and into the backend.
+6. Deploy [kashy-backend](https://github.com/Aungheinminn/kashy-backend) for sync. Without it, signing in only turns on Drive uploads.
 
-No client ID goes into the app; Google matches the package name and signing key.
+Give the values to CI and Release as repository variables, or locally as the Gradle properties `kashyWebClientId` and `kashyApiBaseUrl`:
+
+```sh
+gh variable set KASHY_WEB_CLIENT_ID --body "….apps.googleusercontent.com"
+gh variable set KASHY_API_BASE_URL --body "https://<project>.vercel.app"
+```

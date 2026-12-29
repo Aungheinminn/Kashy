@@ -36,6 +36,9 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v5
       - run: ./gradlew testDebugUnitTest assembleRelease -PversionName=${{ needs.version.outputs.name }} -PversionCode=${{ github.run_number }}
+        env:
+          KASHY_WEB_CLIENT_ID: ${{ vars.KASHY_WEB_CLIENT_ID }}
+          KASHY_API_BASE_URL: ${{ vars.KASHY_API_BASE_URL }}
       - name: Sign with the release key
         env:
           APK: Kashy-${{ needs.version.outputs.name }}-android.apk

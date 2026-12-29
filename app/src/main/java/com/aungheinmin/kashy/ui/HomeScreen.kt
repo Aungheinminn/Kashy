@@ -38,6 +38,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aungheinmin.kashy.R
+import com.aungheinmin.kashy.data.SyncController
 import com.aungheinmin.kashy.data.Entry
 import com.aungheinmin.kashy.data.combinedTotal
 import com.aungheinmin.kashy.ui.theme.LocalCashColors
@@ -54,6 +55,8 @@ private sealed interface Overlay {
 @Composable
 fun HomeScreen(
     viewModel: HomeViewModel,
+    /** Null while this phone doesn't sync, which also turns off pulling the list down. */
+    sync: SyncController?,
     onOpenWallets: () -> Unit,
     onCreateWallet: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -126,94 +129,96 @@ fun HomeScreen(
             }
         },
     ) { padding ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                top = padding.calculateTopPadding(),
-                bottom = padding.calculateBottomPadding() + FAB_SPACE,
-            ),
-        ) {
-            item {
-                BalanceHeader(
-                    state = state,
-                    combined = if (state.wallets.size > 1) combinedTotal(state.wallets.map { it.currency to it.balance }, rates, totalCurrency) else null,
-                    onOpenWallets = onOpenWallets,
-                )
-            }
-            item {
-                PeriodToolbar(
-                    period = state.period,
-                    onStep = { step -> state.period.shifted(step)?.let(viewModel::setPeriod) },
-                    onOpenMonths = { overlay = Overlay.MonthPicker },
-                    onShowAll = { viewModel.setPeriod(Period.All) },
-                )
-            }
-            item {
-                val labels = mapOf(
-                    TypeFilter.ALL to stringResource(R.string.all),
-                    TypeFilter.IN to stringResource(R.string.cash_in),
-                    TypeFilter.OUT to stringResource(R.string.cash_out),
-                )
-                SegmentedChoice(
-                    options = TypeFilter.entries,
-                    selected = state.typeFilter,
-                    label = { labels.getValue(it) },
-                    onSelect = viewModel::setTypeFilter,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-                    selectedColors = {
-                        val cash = LocalCashColors.current
-                        when (it) {
-                            TypeFilter.ALL -> MaterialTheme.colorScheme.surfaceContainerLowest to MaterialTheme.colorScheme.onSurface
-                            TypeFilter.IN -> cash.cashInBg to cash.cashIn
-                            TypeFilter.OUT -> cash.cashOutBg to cash.cashOut
-                        }
-                    },
-                )
-            }
-            if (state.entries.isEmpty()) {
+        PullToSync(sync, padding.calculateTopPadding(), onFailed = { notify(res.getString(R.string.sync_failed)) }) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
+                    top = padding.calculateTopPadding(),
+                    bottom = padding.calculateBottomPadding() + FAB_SPACE,
+                ),
+            ) {
                 item {
-                    Text(
-                        stringResource(
-                            when {
-                                state.isFiltered -> R.string.empty_filtered
-                                state.period is Period.All -> R.string.empty_all
-                                state.period is Period.Year -> R.string.empty_year
-                                else -> R.string.empty_month
-                            }
-                        ),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth().padding(32.dp),
+                    BalanceHeader(
+                        state = state,
+                        combined = if (state.wallets.size > 1) combinedTotal(state.wallets.map { it.currency to it.balance }, rates, totalCurrency) else null,
+                        onOpenWallets = onOpenWallets,
                     )
                 }
-            }
-            state.months.forEach { (month, monthDays, net) ->
-                if (state.period !is Period.Month) {
-                    stickyHeader(key = "month-$month", contentType = "month") {
-                        MonthHeader(month, net, state.currency)
+                item {
+                    PeriodToolbar(
+                        period = state.period,
+                        onStep = { step -> state.period.shifted(step)?.let(viewModel::setPeriod) },
+                        onOpenMonths = { overlay = Overlay.MonthPicker },
+                        onShowAll = { viewModel.setPeriod(Period.All) },
+                    )
+                }
+                item {
+                    val labels = mapOf(
+                        TypeFilter.ALL to stringResource(R.string.all),
+                        TypeFilter.IN to stringResource(R.string.cash_in),
+                        TypeFilter.OUT to stringResource(R.string.cash_out),
+                    )
+                    SegmentedChoice(
+                        options = TypeFilter.entries,
+                        selected = state.typeFilter,
+                        label = { labels.getValue(it) },
+                        onSelect = viewModel::setTypeFilter,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                        selectedColors = {
+                            val cash = LocalCashColors.current
+                            when (it) {
+                                TypeFilter.ALL -> MaterialTheme.colorScheme.surfaceContainerLowest to MaterialTheme.colorScheme.onSurface
+                                TypeFilter.IN -> cash.cashInBg to cash.cashIn
+                                TypeFilter.OUT -> cash.cashOutBg to cash.cashOut
+                            }
+                        },
+                    )
+                }
+                if (state.entries.isEmpty()) {
+                    item {
+                        Text(
+                            stringResource(
+                                when {
+                                    state.isFiltered -> R.string.empty_filtered
+                                    state.period is Period.All -> R.string.empty_all
+                                    state.period is Period.Year -> R.string.empty_year
+                                    else -> R.string.empty_month
+                                }
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth().padding(32.dp),
+                        )
                     }
                 }
-                items(monthDays, key = { "day-${it.day.toEpochDay()}" }, contentType = { "day" }) { (_, entries) ->
-                    DayGroup(
-                        entries = entries,
-                        currency = state.currency,
-                        selecting = selecting,
-                        selectedIds = selectedIds,
-                        onClick = { entry ->
-                            if (!selecting) {
-                                overlay = if (SHOW_ENTRY_DETAILS) Overlay.ViewEntry(entry) else Overlay.EditEntry(entry)
-                            } else if (entry.id in selectedIds) {
-                                selectedIds = selectedIds - entry.id
-                            } else {
+                state.months.forEach { (month, monthDays, net) ->
+                    if (state.period !is Period.Month) {
+                        stickyHeader(key = "month-$month", contentType = "month") {
+                            MonthHeader(month, net, state.currency)
+                        }
+                    }
+                    items(monthDays, key = { "day-${it.day.toEpochDay()}" }, contentType = { "day" }) { (_, entries) ->
+                        DayGroup(
+                            entries = entries,
+                            currency = state.currency,
+                            selecting = selecting,
+                            selectedIds = selectedIds,
+                            onClick = { entry ->
+                                if (!selecting) {
+                                    overlay = if (SHOW_ENTRY_DETAILS) Overlay.ViewEntry(entry) else Overlay.EditEntry(entry)
+                                } else if (entry.id in selectedIds) {
+                                    selectedIds = selectedIds - entry.id
+                                } else {
+                                    selectedIds = selectedIds + entry.id
+                                }
+                            },
+                            onLongClick = { entry ->
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                 selectedIds = selectedIds + entry.id
-                            }
-                        },
-                        onLongClick = { entry ->
-                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                            selectedIds = selectedIds + entry.id
-                        },
-                    )
+                            },
+                        )
+                    }
                 }
             }
         }

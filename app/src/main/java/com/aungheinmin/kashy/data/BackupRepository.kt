@@ -28,10 +28,10 @@ class BackupRepository(private val database: KashyDatabase, private val settings
             val match = existing.firstOrNull { it.name == w.name && it.currency == w.currency }
             w.id to (match?.id ?: walletDao.insert(w.copy(id = 0)))
         }
-        val seen = entryDao.getAll().mapTo(HashSet()) { it.copy(id = 0) }
+        val seen = entryDao.getAll().mapTo(HashSet()) { it.content() }
         val fresh = backup.entries
             .mapIndexed { i, e -> i to e.copy(id = 0, walletId = walletIds.getValue(e.walletId)) }
-            .filter { (_, e) -> seen.add(e) }
+            .filter { (_, e) -> seen.add(e.content()) }
         val newIds = entryDao.insertAll(fresh.map { it.second })
         val history = fresh.zip(newIds).flatMap { (indexed, id) ->
             backup.amountHistory[indexed.first].orEmpty().map { it.copy(id = 0, entryId = id) }
@@ -48,4 +48,7 @@ class BackupRepository(private val database: KashyDatabase, private val settings
         }
         fresh.size
     }
+
+    /** What makes two entries the same for an import: everything but which device wrote it, and when. */
+    private fun Entry.content() = copy(id = 0, uid = "", changedAt = 0)
 }

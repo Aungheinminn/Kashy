@@ -44,7 +44,6 @@ class SettingsViewModel(
 
     val rates: StateFlow<ExchangeRates> = settings.rates
     val totalCurrency: StateFlow<Currency> = settings.totalCurrency
-    val driveAccount: StateFlow<String?> = settings.driveAccount
 
     fun setThemeMode(mode: ThemeMode) = settings.setThemeMode(mode)
 
@@ -55,8 +54,6 @@ class SettingsViewModel(
     fun setAmountStyle(style: AmountStyle) = settings.setAmountStyle(style)
 
     fun setTotalCurrency(currency: Currency) = settings.setTotalCurrency(currency)
-
-    fun setDriveAccount(email: String?) = settings.setDriveAccount(email)
 
     /** Sets the rate shown on [currency]'s row; returns false when the other rate it depends on is missing. */
     fun setRate(currency: Currency, value: BigDecimal): Boolean {
