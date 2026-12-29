@@ -16,6 +16,12 @@ Each account is approved on the server first; the backend's README says how. The
 
 The rules are in `ServerSync.kt`; the server's half is `pkg/cashsync` in the backend.
 
+## Updates
+
+Each release carries a `latest.json` with its version, version code, APK address and SHA-256, written by the release workflow. The app reads the newest one when it is opened, and from **Settings → About → Check for updates**. Nothing downloads until **Update now**. The APK then goes into an Android install session, which only accepts it if it matches the SHA-256 and is signed with the installed app's key.
+
+Releases from before this have to be updated by hand once, and pre-releases are never offered. Debug builds don't check, since they are signed with another key.
+
 ## Building
 
 No local Android toolchain is required.

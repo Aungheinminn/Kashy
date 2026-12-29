@@ -14,6 +14,7 @@ import com.aungheinmin.kashy.data.Settings
 import com.aungheinmin.kashy.data.SyncAccess
 import com.aungheinmin.kashy.data.SyncController
 import com.aungheinmin.kashy.data.SyncInfo
+import com.aungheinmin.kashy.data.Updater
 import com.aungheinmin.kashy.ui.isGoogleSignInConfigured
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.Flow
@@ -60,8 +61,12 @@ class KashyApp : Application() {
     }
     val syncInfo: Flow<SyncInfo?> get() = serverSync?.info() ?: flowOf(null)
 
-    /** Syncs, or finds out whether an account that can't yet has been approved; if so, [canSync] starts a sync. */
+    /** Null in debug builds: they have their own key, so Android would refuse to put a release over one. */
+    val updater: Updater? by lazy { if (BuildConfig.DEBUG) null else Updater(this, scope, BuildConfig.VERSION_CODE) }
+
+    /** Looks for an update, then syncs, or finds out whether an account that can't yet has been approved; if so, [canSync] starts a sync. */
     fun onOpened() {
+        updater?.checkQuietly()
         if (account.syncAccess.value == SyncAccess.APPROVED) sync.sync() else scope.launch { account.refresh() }
     }
 

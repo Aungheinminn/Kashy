@@ -57,6 +57,9 @@ fun HomeScreen(
     viewModel: HomeViewModel,
     /** Null while this phone doesn't sync, which also turns off pulling the list down. */
     sync: SyncController?,
+    /** The newer version there is to update to, if any. */
+    updateVersion: String?,
+    onUpdate: () -> Unit,
     onOpenWallets: () -> Unit,
     onCreateWallet: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -134,6 +137,11 @@ fun HomeScreen(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(bottom = padding.calculateBottomPadding() + FAB_SPACE),
             ) {
+                if (updateVersion != null) {
+                    item(key = "update") {
+                        SettingsCard { SettingsRow(stringResource(R.string.update_to, updateVersion), onClick = onUpdate) { Chevron() } }
+                    }
+                }
                 item {
                     BalanceHeader(
                         state = state,

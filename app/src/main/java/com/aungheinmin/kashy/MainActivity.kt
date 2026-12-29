@@ -25,6 +25,7 @@ import com.aungheinmin.kashy.ui.RecentlyDeletedScreen
 import com.aungheinmin.kashy.ui.RecentlyDeletedViewModel
 import com.aungheinmin.kashy.ui.SettingsScreen
 import com.aungheinmin.kashy.ui.SettingsViewModel
+import com.aungheinmin.kashy.ui.UpdateDialog
 import com.aungheinmin.kashy.ui.amountStyle
 import com.aungheinmin.kashy.ui.LocalShortAmounts
 import com.aungheinmin.kashy.ui.WalletsScreen
@@ -80,6 +81,8 @@ class MainActivity : ComponentActivity() {
             KashyTheme(mode = themeMode) {
                 CompositionLocalProvider(LocalShortAmounts provides shortAmounts) {
                     val homeViewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory)
+                    val update = app.updater?.available?.collectAsStateWithLifecycle()?.value
+                    var askingUpdate by rememberSaveable { mutableStateOf(false) }
                     var stack by rememberSaveable { mutableStateOf(listOf(Screen.HOME)) }
                     val push = { s: Screen -> stack = stack + s }
                     val pop = { stack = stack.dropLast(1) }
@@ -89,6 +92,8 @@ class MainActivity : ComponentActivity() {
                         Screen.HOME -> HomeScreen(
                             viewModel = homeViewModel,
                             sync = app.sync.takeIf { canSync },
+                            updateVersion = update?.version,
+                            onUpdate = { askingUpdate = true },
                             onOpenWallets = { push(Screen.WALLETS) },
                             onCreateWallet = { push(Screen.CREATE_WALLET) },
                             onOpenSettings = { push(Screen.SETTINGS) },
@@ -96,6 +101,7 @@ class MainActivity : ComponentActivity() {
                         Screen.SETTINGS -> SettingsScreen(
                             viewModel = viewModel(factory = SettingsViewModel.Factory),
                             app = app,
+                            onUpdate = { askingUpdate = true },
                             themeMode = themeMode,
                             language = language,
                             style = style,
@@ -121,6 +127,7 @@ class MainActivity : ComponentActivity() {
                             },
                         )
                     }
+                    app.updater?.let { UpdateDialog(it, askingUpdate, onClose = { askingUpdate = false }) }
                 }
             }
         }
