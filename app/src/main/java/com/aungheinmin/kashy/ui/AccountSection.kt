@@ -138,7 +138,7 @@ internal fun AccountSection(app: KashyApp, notify: (message: String, retry: (() 
         RowDivider()
         val title = stringResource(R.string.sync_section)
         when (access) {
-            SyncAccess.NONE -> SettingsRow(title, stringResource(R.string.sync_request_hint)) {
+            SyncAccess.NONE -> SettingsRow(title) {
                 if (picking) Busy() else TextButton(onClick = ::requestSync, enabled = !deleting) { Text(stringResource(R.string.sync_request)) }
             }
             SyncAccess.REQUESTED -> SettingsRow(title, stringResource(R.string.sync_requested_hint)) {}

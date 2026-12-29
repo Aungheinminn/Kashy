@@ -198,7 +198,6 @@
     <string name="retry">ထပ်စမ်းမည်</string>
     <string name="sync_section">စက်များကြား စင့်ခ်လုပ်ခြင်း</string>
     <string name="sync_request">ခွင့်ပြုချက် တောင်းမည်</string>
-    <string name="sync_request_hint">အတည်ပြုနိုင်ရန် သင့် Google အကောင့် ID နှင့် အီးမေးလ်ကို Kashy ဆာဗာသို့ ပို့ပါမည်</string>
     <string name="sync_requested_hint">ခွင့်ပြုချက်ကို စောင့်နေပါသည်။ ခွင့်ပြုပြီးနောက် အက်ပ်ကို ဖွင့်သည့်အခါ စတင်ပါမည်။</string>
     <string name="sync_blocked">သင့်အကောင့်အတွက် မရနိုင်ပါ</string>
     <string name="sync_request_failed">တောင်းဆိုမှု ပို့၍မရပါ။ အင်တာနက်ချိတ်ဆက်မှုကို စစ်ဆေးပါ။</string>

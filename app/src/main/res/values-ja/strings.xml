@@ -198,7 +198,6 @@
     <string name="retry">再試行</string>
     <string name="sync_section">端末間の同期</string>
     <string name="sync_request">利用を申請</string>
-    <string name="sync_request_hint">承認のため、Google アカウントの ID とメールアドレスを Kashy のサーバーに送ります</string>
     <string name="sync_requested_hint">承認待ちです。承認後にアプリを開くと有効になります。</string>
     <string name="sync_blocked">お使いのアカウントでは利用できません</string>
     <string name="sync_request_failed">申請を送信できませんでした。接続を確認してください。</string>

@@ -213,7 +213,6 @@ Tap + to record cash in or out.</string>
     <string name="retry">Retry</string>
     <string name="sync_section">Sync between devices</string>
     <string name="sync_request">Request access</string>
-    <string name="sync_request_hint">Sends your Google account ID and email to the Kashy server for approval</string>
     <string name="sync_requested_hint">Waiting for approval. Turns on when you open the app after that.</string>
     <string name="sync_blocked">Isn\'t available for your account</string>
     <string name="sync_request_failed">Couldn\'t send the request. Check your connection.</string>
