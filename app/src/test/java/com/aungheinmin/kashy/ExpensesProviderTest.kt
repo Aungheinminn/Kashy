@@ -1,6 +1,8 @@
 package com.aungheinmin.kashy
 
 import android.content.ContentValues
+import android.content.pm.PackageInfo
+import android.content.pm.Signature
 import android.database.Cursor
 import android.net.Uri
 import android.os.Process
@@ -178,17 +180,30 @@ class ExpensesProviderTest {
         assertEquals(listOf("0", "1"), column("selected"))
     }
 
-    @Test
-    fun otherAppsAreRefused() {
+    private fun assertRefused(caller: String) {
         ShadowBinder.setCallingUid(Process.myUid() + 1)
-        // The second has Notenest's name but not its certificate.
-        listOf("com.example.other", "com.aungheinmin.notes").forEach { caller ->
-            shadowOf(provider).setCallingPackage(caller)
-            assertThrows(SecurityException::class.java) { provider.query(address("wallets"), null, null, null, null) }
-            assertThrows(SecurityException::class.java) { save() }
-            assertThrows(SecurityException::class.java) { provider.update(address("notes/n"), values("noteTitle" to ""), null, null) }
-            assertThrows(SecurityException::class.java) { provider.delete(address("entries/e1"), null, null) }
-        }
+        shadowOf(provider).setCallingPackage(caller)
+        assertThrows(SecurityException::class.java) { provider.query(address("wallets"), null, null, null, null) }
+        assertThrows(SecurityException::class.java) { save() }
+        assertThrows(SecurityException::class.java) { provider.update(address("notes/n"), values("noteTitle" to ""), null, null) }
+        assertThrows(SecurityException::class.java) { provider.delete(address("entries/e1"), null, null) }
+    }
+
+    @Test
+    fun otherAppsAreRefused() = assertRefused("com.example.other")
+
+    @Test
+    // Robolectric doesn't support hasSigningCertificate, which is used from SDK 28.
+    @Config(sdk = [27])
+    fun notenestsNameWithoutItsCertificateIsRefused() {
+        shadowOf(app.packageManager).installPackage(
+            PackageInfo().apply {
+                packageName = "com.aungheinmin.notes"
+                @Suppress("DEPRECATION")
+                signatures = arrayOf(Signature(byteArrayOf(1, 2, 3)))
+            },
+        )
+        assertRefused("com.aungheinmin.notes")
     }
 
     @Test
