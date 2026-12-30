@@ -54,6 +54,24 @@ interface EntryDao {
     @Query("SELECT * FROM entries WHERE id = :id")
     suspend fun get(id: Long): Entry?
 
+    @Query("SELECT * FROM entries WHERE uid = :uid")
+    suspend fun getByUid(uid: String): Entry?
+
+    /** What was spent from a note, oldest first: only live cash out in kyat, which is all a note's budget counts. */
+    @Query(
+        """
+        SELECT e.uid, e.note AS name, e.amount, w.uid AS walletUid, e.timestamp
+        FROM entries e JOIN wallets w ON w.id = e.walletId
+        WHERE e.noteUid = :noteUid AND e.deletedAt IS NULL AND e.type = 'OUT' AND w.currency = 'MMK'
+        ORDER BY e.timestamp, e.id
+        """
+    )
+    suspend fun notePayments(noteUid: String): List<NotePayment>
+
+    /** Including entries in Recently deleted. Returns how many had another title. */
+    @Query("UPDATE entries SET noteTitle = :title, changedAt = MAX(:at, changedAt + 1) WHERE noteUid = :noteUid AND noteTitle != :title")
+    suspend fun setNoteTitle(noteUid: String, title: String, at: Long = System.currentTimeMillis()): Int
+
     @Query("SELECT * FROM amount_changes WHERE entryId = :entryId ORDER BY changedAt, id")
     fun observeAmountChanges(entryId: Long): Flow<List<AmountChange>>
 

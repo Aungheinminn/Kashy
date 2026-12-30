@@ -68,6 +68,11 @@ class ServerSyncTest {
             db.entryDao().upsert(e.copy(amount = amount, changedAt = now))
         }
 
+        suspend fun setNote(note: String, uid: String, title: String) =
+            db.entryDao().upsert(entry(note).copy(noteUid = uid, noteTitle = title, changedAt = ++now))
+
+        suspend fun from(note: String) = entry(note).let { it.noteUid to it.noteTitle }
+
         suspend fun trash(note: String) = db.entryDao().markDeleted(listOf(entry(note).id), ++now)
         suspend fun history(note: String) = db.entryDao().observeAmountChanges(entry(note).id).first().map { it.amount }
         suspend fun hasChanges() = sync.info().first().hasChanges
@@ -94,6 +99,48 @@ class ServerSyncTest {
         assertEquals(250L, b.entry("Tea").amount)
         assertEquals(listOf(100L), b.history("Tea"))
         assertFalse(b.hasChanges())
+    }
+
+    @Test
+    fun theNoteAnEntryIsFromFollowsIt() = runBlocking {
+        val a = Phone("a")
+        val b = Phone("b")
+        a.add("Food")
+        a.setNote("Food", "n", "Bagan\u0000 trip")
+        a.sync()
+        b.sync()
+        assertEquals("n" to "Bagan trip", b.from("Food"))
+
+        a.db.entryDao().setNoteTitle("n", "", ++now)
+        a.sync()
+        b.sync()
+        assertEquals("n" to "", b.from("Food"))
+    }
+
+    @Test
+    fun anOversizedNoteNameIsCutBetweenCharacters() = runBlocking {
+        val a = Phone("a")
+        a.add("Food")
+        a.setNote("Food", "n", "🍜".repeat(201))
+        a.sync()
+        assertEquals("🍜".repeat(200), server.entry("Food").noteTitle)
+    }
+
+    @Test
+    fun aServerThatDoesNotKnowNotesLosesNothingHere() = runBlocking {
+        server.knowsNotes = false
+        val a = Phone("a")
+        val b = Phone("b")
+        a.add("Food")
+        a.setNote("Food", "n", "Bagan trip")
+        a.sync()
+        b.sync()
+        assertEquals("" to "", b.from("Food"))
+        b.edit("Food", 900)
+        b.sync()
+        a.sync()
+        assertEquals(900L, a.entry("Food").amount)
+        assertEquals("n" to "Bagan trip", a.from("Food"))
     }
 
     @Test

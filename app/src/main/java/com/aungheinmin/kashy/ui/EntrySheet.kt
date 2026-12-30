@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.HorizontalDivider
@@ -71,6 +72,8 @@ fun EntrySheet(
     onDelete: (() -> Unit)?,
     /** Earlier amounts of [initial], oldest first. */
     changes: List<AmountChange> = emptyList(),
+    /** The note [initial] came from; empty when there is none to show. */
+    noteTitle: String = "",
 ) {
     var type by rememberSaveable { mutableStateOf(initial?.type ?: EntryType.OUT) }
     var amountText by rememberSaveable { mutableStateOf(initial?.let { minorToInput(it.amount, currency) } ?: "") }
@@ -158,6 +161,11 @@ fun EntrySheet(
                     ),
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp).clickable { pickingDate = true },
                 )
+                if (noteTitle.isNotEmpty()) {
+                    DetailRow(stringResource(R.string.from_note)) {
+                        Text(noteTitle, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.End)
+                    }
+                }
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(top = 12.dp))
             Column(Modifier.padding(horizontal = 20.dp).padding(top = 12.dp, bottom = 16.dp)) {

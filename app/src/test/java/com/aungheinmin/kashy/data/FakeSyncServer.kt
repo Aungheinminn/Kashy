@@ -20,6 +20,9 @@ class FakeSyncServer(private val pageSize: Int = 500) : SyncTransport {
     /** Saves the request but loses the answer. */
     var loseNextAnswer = false
 
+    /** False is a server from before notes, which drops those fields. */
+    var knowsNotes = true
+
     val walletNames get() = wallets.values.map { it.item.name }
     val notes get() = entries.values.map { it.item.note }.sorted()
     fun entry(note: String) = entries.values.single { it.item.note == note }.item
@@ -33,7 +36,15 @@ class FakeSyncServer(private val pageSize: Int = 500) : SyncTransport {
             if (accepts(SyncKind.WALLET, w.uid, w.changedAt, wallets[w.uid]?.item?.changedAt)) wallets[w.uid] = Row(w, ++seq)
         }
         request.entries.forEach { e ->
-            if (accepts(SyncKind.ENTRY, e.uid, e.changedAt, entries[e.uid]?.item?.changedAt)) entries[e.uid] = Row(e, ++seq)
+            val stored = entries[e.uid]?.item
+            if (accepts(SyncKind.ENTRY, e.uid, e.changedAt, stored?.changedAt)) {
+                val saved = if (knowsNotes) {
+                    e.copy(noteUid = e.noteUid ?: stored?.noteUid.orEmpty(), noteTitle = e.noteTitle ?: stored?.noteTitle.orEmpty())
+                } else {
+                    e.copy(noteUid = null, noteTitle = null)
+                }
+                entries[e.uid] = Row(saved, ++seq)
+            }
         }
         request.settings?.let { if (it.changedAt > (settings?.item?.changedAt ?: -1)) settings = Row(it, ++seq) }
         if (loseNextAnswer) {

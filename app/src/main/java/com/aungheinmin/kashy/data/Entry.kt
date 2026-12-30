@@ -12,7 +12,7 @@ enum class EntryType { IN, OUT }
 
 @Entity(
     tableName = "entries",
-    indices = [Index("walletId"), Index("uid", unique = true)],
+    indices = [Index("walletId"), Index("uid", unique = true), Index("noteUid")],
     foreignKeys = [ForeignKey(entity = Wallet::class, parentColumns = ["id"], childColumns = ["walletId"], onDelete = ForeignKey.CASCADE)],
 )
 data class Entry(
@@ -29,7 +29,24 @@ data class Entry(
     @ColumnInfo(defaultValue = "") val uid: String = UUID.randomUUID().toString(),
     /** When anything about the entry last changed, including its amount history and deletion. Syncing goes by it. */
     @ColumnInfo(defaultValue = "0") val changedAt: Long = System.currentTimeMillis(),
+    /** The Notenest note it was added from; empty for one that isn't from a note. */
+    @ColumnInfo(defaultValue = "") val noteUid: String = "",
+    /** That note's name. Empty while the note is locked, though [noteUid] stays. */
+    @ColumnInfo(defaultValue = "") val noteTitle: String = "",
 )
+
+/** The server's limits, in characters. One entry over them makes it refuse the whole sync. */
+const val MAX_NOTE_UID = 64
+const val MAX_NOTE_TITLE = 200
+
+// The server rejects a request with a NUL character anywhere, which would stop every sync after it.
+internal fun String.withoutNul(): String = if ('\u0000' in this) replace("\u0000", "") else this
+
+/** At most [max] characters, counting an emoji as one rather than splitting it, and no NULs. */
+internal fun String.cutTo(max: Int): String {
+    val text = withoutNul()
+    return if (text.codePointCount(0, text.length) <= max) text else text.substring(0, text.offsetByCodePoints(0, max))
+}
 
 /** How long an entry stays in Recently deleted before it is removed for good. */
 const val DELETED_RETENTION_DAYS = 30L

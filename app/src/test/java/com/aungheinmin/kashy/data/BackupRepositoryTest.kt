@@ -113,6 +113,23 @@ class BackupRepositoryTest {
         )
     }
 
+    @Test
+    fun aBackupWithoutNotesKeepsTheOnesHere() = runBlocking {
+        val fromNote = lunch.copy(noteUid = "n", noteTitle = "Bagan trip")
+        database.entryDao().insertAll(listOf(fromNote))
+        suspend fun note() = database.entryDao().getAll().single().let { it.noteUid to it.noteTitle }
+        val old = Backup(listOf(Wallet(id = 9, name = "Cash", emoji = "💵", currency = Currency.MMK)), listOf(lunch.copy(walletId = 9)))
+
+        assertEquals(0, backups.import(old, replace = false))
+        assertEquals("n" to "Bagan trip", note())
+        assertEquals(1, backups.import(old, replace = true))
+        assertEquals("n" to "Bagan trip", note())
+
+        val locked = old.copy(entries = listOf(fromNote.copy(walletId = 9, noteTitle = "")))
+        assertEquals(1, backups.import(locked, replace = true))
+        assertEquals("n" to "", note())
+    }
+
     private companion object {
         const val NAME = "kashy.db"
     }

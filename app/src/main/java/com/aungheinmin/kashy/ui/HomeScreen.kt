@@ -273,6 +273,8 @@ fun HomeScreen(
                     notify(res.getString(R.string.entry_deleted), undo = { viewModel.restore(existing) })
                 },
                 changes = changes,
+                // From the list, so a note locked while this is open loses its name here too.
+                noteTitle = (state.entries.firstOrNull { it.id == existing.id } ?: existing).noteTitle,
             )
         }
     }

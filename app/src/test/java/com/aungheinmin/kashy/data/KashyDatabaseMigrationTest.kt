@@ -111,6 +111,43 @@ class KashyDatabaseMigrationTest {
     }
 
     @Test
+    fun entriesFromVersion7AreNotFromANote() {
+        SQLiteDatabase.openOrCreateDatabase(context.getDatabasePath(NAME).apply { parentFile?.mkdirs() }, null).use { db ->
+            db.execSQL(
+                "CREATE TABLE wallets (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, name TEXT NOT NULL, emoji TEXT NOT NULL, " +
+                    "currency TEXT NOT NULL, uid TEXT NOT NULL DEFAULT '', changedAt INTEGER NOT NULL DEFAULT 0)"
+            )
+            db.execSQL("CREATE UNIQUE INDEX index_wallets_uid ON wallets (uid)")
+            db.execSQL(
+                "CREATE TABLE entries (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, type TEXT NOT NULL, amount INTEGER NOT NULL, " +
+                    "note TEXT NOT NULL, timestamp INTEGER NOT NULL, walletId INTEGER NOT NULL DEFAULT 1, deletedAt INTEGER, " +
+                    "uid TEXT NOT NULL DEFAULT '', changedAt INTEGER NOT NULL DEFAULT 0, " +
+                    "FOREIGN KEY(walletId) REFERENCES wallets(id) ON UPDATE NO ACTION ON DELETE CASCADE)"
+            )
+            db.execSQL("CREATE INDEX index_entries_walletId ON entries (walletId)")
+            db.execSQL("CREATE UNIQUE INDEX index_entries_uid ON entries (uid)")
+            db.execSQL(
+                "CREATE TABLE amount_changes (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, entryId INTEGER NOT NULL, " +
+                    "amount INTEGER NOT NULL, changedAt INTEGER NOT NULL, " +
+                    "FOREIGN KEY(entryId) REFERENCES entries(id) ON UPDATE NO ACTION ON DELETE CASCADE)"
+            )
+            db.execSQL("CREATE INDEX index_amount_changes_entryId ON amount_changes (entryId)")
+            db.execSQL("CREATE TABLE synced (kind TEXT NOT NULL, uid TEXT NOT NULL, changedAt INTEGER NOT NULL, PRIMARY KEY(kind, uid))")
+            db.execSQL(
+                "CREATE TABLE sync_meta (id INTEGER NOT NULL, cursor INTEGER NOT NULL, lastSyncAt INTEGER NOT NULL, " +
+                    "settingsAt INTEGER NOT NULL, userId TEXT, PRIMARY KEY(id))"
+            )
+            db.execSQL("INSERT INTO wallets (id, name, emoji, currency, uid) VALUES (1, 'Cash', '💵', 'MMK', 'default')")
+            db.execSQL("INSERT INTO entries (type, amount, note, timestamp, walletId, uid, changedAt) VALUES ('OUT', 100, 'Lunch', 1000, 1, 'e', 5)")
+            db.version = 7
+        }
+
+        val entry = runBlocking { KashyDatabase.create(context).also { database = it }.entryDao().getAll().single() }
+        assertEquals(Entry(id = 1, type = EntryType.OUT, amount = 100, note = "Lunch", timestamp = 1000, walletId = 1, uid = "e", changedAt = 5), entry)
+        assertEquals("" to "", entry.noteUid to entry.noteTitle)
+    }
+
+    @Test
     fun deletingAWalletDeletesItsEntries() {
         val db = KashyDatabase.create(context).also { database = it }
         runBlocking {

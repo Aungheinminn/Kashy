@@ -121,7 +121,7 @@ fun EntryDetailsSheet(
 }
 
 @Composable
-private fun DetailRow(label: String, value: @Composable () -> Unit) {
+internal fun DetailRow(label: String, value: @Composable () -> Unit) {
     Row(
         Modifier.fillMaxWidth().padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
