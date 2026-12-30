@@ -70,6 +70,8 @@ class SyncedItems(
                     amountHistory = history[e.id].orEmpty().map { SyncAmount(it.amount, it.changedAt.coerceIn(0, MAX_TIME)) },
                     changedAt = e.changedAt,
                     deletedAt = e.deletedAt,
+                    noteUid = e.noteUid.cutTo(MAX_NOTE_UID),
+                    noteTitle = e.noteTitle.cutTo(MAX_NOTE_TITLE),
                 )
             },
             deleted = gone(SyncKind.WALLET, sentWallets, wallets.mapTo(HashSet()) { it.uid }) +
@@ -101,12 +103,21 @@ class SyncedItems(
      */
     suspend fun replaceWith(wallets: List<SyncWallet>, entries: List<SyncEntry>): Applied = database.withTransaction {
         val now = clock()
-        val had = walletDao.getAll().associate { it.uid to it.changedAt } + dao.allEntries().associate { it.uid to it.changedAt }
+        val mine = dao.allEntries().associateBy { it.uid }
+        val had = walletDao.getAll().associate { it.uid to it.changedAt } + mine.mapValues { it.value.changedAt }
         fun version(uid: String, stored: Long) = maxOf(now, stored + 1, (had[uid] ?: 0) + 1)
         walletDao.deleteAll()
         forget()
         applyWallets(wallets.map { it.copy(changedAt = version(it.uid, it.changedAt)) })
-        val (added) = applyEntries(entries.map { it.copy(changedAt = version(it.uid, it.changedAt)) })
+        val (added) = applyEntries(
+            entries.map {
+                it.copy(
+                    changedAt = version(it.uid, it.changedAt),
+                    noteUid = it.noteUid ?: mine[it.uid]?.noteUid,
+                    noteTitle = it.noteTitle ?: mine[it.uid]?.noteTitle,
+                )
+            },
+        )
         // What the other side has are the versions from before.
         dao.putSynced(wallets.map { SyncedItem(walletKind, it.uid, it.changedAt) } + entries.map { SyncedItem(entryKind, it.uid, it.changedAt) })
         Applied(keepAWallet(), added, 0)
@@ -159,6 +170,8 @@ class SyncedItems(
                 deletedAt = e.deletedAt,
                 uid = e.uid,
                 changedAt = e.changedAt,
+                noteUid = e.noteUid ?: mine?.noteUid.orEmpty(),
+                noteTitle = e.noteTitle ?: mine?.noteTitle.orEmpty(),
             )
             val id = if (mine == null) {
                 added++
@@ -197,9 +210,6 @@ class SyncedItems(
             dao.dropSynced(walletKind, d.uid)
         }
     }
-
-    // The server rejects a request with a NUL character anywhere, which would stop every sync after it.
-    private fun String.withoutNul(): String = if ('\u0000' in this) replace("\u0000", "") else this
 
     private companion object {
         /** The years 1 to 9999, which is what the server can store. */

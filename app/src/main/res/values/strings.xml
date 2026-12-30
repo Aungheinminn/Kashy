@@ -11,6 +11,7 @@
     <string name="no_note">No note</string>
     <string name="amount">Amount</string>
     <string name="note">Note</string>
+    <string name="from_note">From note</string>
     <string name="date">Date</string>
     <string name="save">Save</string>
     <string name="delete">Delete</string>

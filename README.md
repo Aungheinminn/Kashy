@@ -16,6 +16,14 @@ Each account is approved on the server first; the backend's README says how. The
 
 The rules are in `ServerSync.kt`; the server's half is `pkg/cashsync` in the backend.
 
+## Payments from Notenest
+
+[Notenest](https://github.com/Aungheinminn/notes) can save what a note's budget is spent on as entries here, without opening Kashy. They are ordinary entries with the note's name under them (`noteUid` and `noteTitle`, which sync, Drive and JSON backups carry along; CSV files leave them out). Kashy never shows the budget itself.
+
+- **How:** Notenest calls the content provider in `ExpensesProvider.kt`. Only Notenest's package signed with its release key is let in; debug builds of Kashy also accept the debug key. What it may do is in `NotePayments.kt`. A change to either has to be made in Notenest's `KashyClient.kt` too.
+- **Reading back:** Kashy notifies `content://com.aungheinmin.kashy.expenses/entries` whenever entries change, so an open note updates.
+- **Syncing:** if sync is on, a background sync follows about 5 seconds after the last change, with at most 3 attempts.
+
 ## Updates
 
 Each release carries a `latest.json` with its version, version code, APK address and SHA-256, written by the release workflow. The app reads the newest one when it is opened, and from **Settings → About → Check for updates**. Nothing downloads until **Update now**. The APK then goes into an Android install session, which only accepts it if it matches the SHA-256 and is signed with the installed app's key.

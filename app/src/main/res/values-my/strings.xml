@@ -7,6 +7,7 @@
     <string name="no_note">မှတ်ချက်မရှိ</string>
     <string name="amount">ပမာဏ</string>
     <string name="note">မှတ်ချက်</string>
+    <string name="from_note">မှတ်စုမှ</string>
     <string name="date">ရက်စွဲ</string>
     <string name="save">သိမ်းမည်</string>
     <string name="delete">ဖျက်မည်</string>

@@ -181,8 +181,12 @@ class DriveBackups(
         return now.copy(deleted = deleted.sortedByDescending { it.deletedAt }.distinctBy { it.kind to it.uid })
     }
 
+    /** An older app's backup doesn't say which entries are from notes. That is only worth a new upload when some are. */
+    private fun SyncEntry.withNote() = copy(noteUid = noteUid.orEmpty(), noteTitle = noteTitle.orEmpty())
+
     private fun SyncRequest.sameAs(other: SyncRequest): Boolean =
-        wallets.toSet() == other.wallets.toSet() && entries.toSet() == other.entries.toSet() && deleted.toSet() == other.deleted.toSet()
+        wallets.toSet() == other.wallets.toSet() && deleted.toSet() == other.deleted.toSet() &&
+            entries.map { it.withNote() }.toSet() == other.entries.map { it.withNote() }.toSet()
 
     companion object {
         /** Not in res/xml, so it never moves to another phone: what it remembers is about this one. */

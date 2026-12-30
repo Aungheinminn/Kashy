@@ -95,6 +95,8 @@ object BackupCodec {
                     if (history.isNotEmpty()) {
                         put("amountHistory", JSONArray(history.map { c -> JSONObject().put("amount", c.amount).put("changedAt", c.changedAt) }))
                     }
+                    if (it.noteUid.isNotEmpty()) put("noteUid", it.noteUid)
+                    if (it.noteTitle.isNotEmpty()) put("noteTitle", it.noteTitle)
                 }
         }
         return JSONObject()
@@ -135,6 +137,8 @@ object BackupCodec {
                 note = it.optString("note", ""),
                 timestamp = it.getLong("timestamp"),
                 walletId = walletId,
+                noteUid = it.optString("noteUid", "").cutTo(MAX_NOTE_UID),
+                noteTitle = it.optString("noteTitle", "").cutTo(MAX_NOTE_TITLE),
             )
         }
         return Backup(wallets, entries, history)

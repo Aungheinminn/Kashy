@@ -17,7 +17,7 @@ enum class SyncStatus { IDLE, SYNCING, SYNCED, FAILED }
 /**
  * Runs server syncs one at a time; a trigger while one is running is dropped. A sync the person can see retries a
  * network error, timeout or server error at most [retryDelays].size times, then shows [SyncStatus.FAILED]. Retry
- * and the sync on leaving the app make a single attempt. Does nothing without a session [token].
+ * and the syncs nobody asked for make a single attempt. Does nothing without a session [token].
  */
 class SyncController(
     private val scope: CoroutineScope,
@@ -45,6 +45,29 @@ class SyncController(
     /** Leaving the app: one attempt, and nothing shows whatever happens. */
     fun syncInBackground(): Job? = start(retries = false, visible = false)
 
+    /**
+     * One quiet attempt that begins after any sync already running, since that one may have missed the latest change.
+     * Cancelling the caller cancels it. False if it failed; without a session there is nothing to do, which is true.
+     */
+    suspend fun syncAndWait(): Boolean {
+        var outcome = Outcome.DONE
+        while (canSync) {
+            val running = job
+            val mine = start(retries = false, visible = false) { outcome = it }
+            if (mine == null) {
+                running?.join()
+                continue
+            }
+            try {
+                mine.join()
+            } finally {
+                mine.cancel()
+            }
+            return outcome != Outcome.FAILED
+        }
+        return true
+    }
+
     /** Stops any sync and clears what shows, for signing out. */
     suspend fun stop() {
         job?.cancelAndJoin()
@@ -53,15 +76,18 @@ class SyncController(
     }
 
     @Synchronized
-    private fun start(retries: Boolean, visible: Boolean): Job? {
+    private fun start(retries: Boolean, visible: Boolean, onOutcome: (Outcome) -> Unit = {}): Job? {
         val t = token() ?: return null
         // Asks the job itself: one cancelled before it began never runs its body, so it couldn't clear a flag.
         if (job?.isCompleted == false) return null
-        flash?.cancel()
-        if (visible) _status.value = SyncStatus.SYNCING
+        if (visible) {
+            flash?.cancel()
+            _status.value = SyncStatus.SYNCING
+        }
         val launched = scope.launch {
             val outcome = attempt(t, if (retries) retryDelays else emptyList())
             if (visible) show(outcome)
+            onOutcome(outcome)
         }
         job = launched
         return launched

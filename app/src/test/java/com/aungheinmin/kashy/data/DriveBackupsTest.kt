@@ -105,6 +105,32 @@ class DriveBackupsTest {
     }
 
     @Test
+    fun anOlderAppsBackupKeepsTheNotesHere() = runBlocking {
+        val drive = FakeDrive()
+        val a = Phone("a")
+        a.add("Food")
+        a.db.entryDao().upsert(a.entry("Food").copy(noteUid = "n", noteTitle = "Bagan trip", changedAt = ++now))
+        a.backups.backUp(drive)
+        val saved = DriveBackupFile.decode(drive.file!!)
+        assertEquals("Bagan trip", saved.entries.single().noteTitle)
+
+        drive.file = DriveBackupFile.encode(saved.copy(entries = saved.entries.map { it.copy(noteUid = null, noteTitle = null) }), now)
+        a.backups.restore(drive, RestoreMode.REPLACE)
+        assertEquals("n" to "Bagan trip", a.entry("Food").let { it.noteUid to it.noteTitle })
+    }
+
+    @Test
+    fun anOlderBackupIsNotUploadedAgainWithoutANoteToAdd() = runBlocking {
+        val drive = FakeDrive()
+        val a = Phone("a")
+        a.add("Food")
+        a.backups.backUp(drive)
+        val saved = DriveBackupFile.decode(drive.file!!)
+        drive.file = DriveBackupFile.encode(saved.copy(entries = saved.entries.map { it.copy(noteUid = null, noteTitle = null) }), now)
+        assertTrue(a.backups.backUp(drive).upToDate)
+    }
+
+    @Test
     fun whatWasDeletedForGoodStaysDeleted() = runBlocking {
         val drive = FakeDrive()
         val a = Phone("a")

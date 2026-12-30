@@ -7,6 +7,7 @@
     <string name="no_note">メモなし</string>
     <string name="amount">金額</string>
     <string name="note">メモ</string>
+    <string name="from_note">元のノート</string>
     <string name="date">日付</string>
     <string name="save">保存</string>
     <string name="delete">削除</string>

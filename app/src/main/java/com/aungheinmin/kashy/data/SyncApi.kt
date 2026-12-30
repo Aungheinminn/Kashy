@@ -20,7 +20,10 @@ data class SyncWallet(val uid: String, val name: String, val emoji: String, val 
 
 data class SyncAmount(val amount: Long, val changedAt: Long)
 
-/** [amountHistory] is the entry's earlier amounts, oldest first. A non-null [deletedAt] is Recently deleted. */
+/**
+ * [amountHistory] is the entry's earlier amounts, oldest first. A non-null [deletedAt] is Recently deleted. [noteUid]
+ * and [noteTitle] are null only when read from something that doesn't know them, such as an older app's backup.
+ */
 data class SyncEntry(
     val uid: String,
     val walletUid: String,
@@ -31,6 +34,8 @@ data class SyncEntry(
     val amountHistory: List<SyncAmount>,
     val changedAt: Long,
     val deletedAt: Long?,
+    val noteUid: String? = null,
+    val noteTitle: String? = null,
 )
 
 data class SyncDeleted(val kind: String, val uid: String, val deletedAt: Long)
@@ -130,6 +135,8 @@ private fun JSONObject.entries() = objects("entries").map { o ->
         amountHistory = o.objects("amountHistory").map { SyncAmount(it.getLong("amount"), it.getLong("changedAt")) },
         changedAt = o.getLong("changedAt"),
         deletedAt = if (o.isNull("deletedAt")) null else o.getLong("deletedAt"),
+        noteUid = if (o.isNull("noteUid")) null else o.getString("noteUid"),
+        noteTitle = if (o.isNull("noteTitle")) null else o.getString("noteTitle"),
     )
 }
 
@@ -156,6 +163,8 @@ internal fun SyncEntry.toJson(): JSONObject = JSONObject()
     .put("amountHistory", JSONArray(amountHistory.map { JSONObject().put("amount", it.amount).put("changedAt", it.changedAt) }))
     .put("changedAt", changedAt)
     .put("deletedAt", deletedAt ?: JSONObject.NULL)
+    .put("noteUid", noteUid)
+    .put("noteTitle", noteTitle)
 
 internal fun SyncDeleted.toJson(): JSONObject = JSONObject().put("kind", kind).put("uid", uid).put("deletedAt", deletedAt)
 

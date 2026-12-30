@@ -7,7 +7,7 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-@Database(entities = [Entry::class, Wallet::class, AmountChange::class, SyncedItem::class, SyncMeta::class], version = 7, exportSchema = true)
+@Database(entities = [Entry::class, Wallet::class, AmountChange::class, SyncedItem::class, SyncMeta::class], version = 8, exportSchema = true)
 abstract class KashyDatabase : RoomDatabase() {
     abstract fun entryDao(): EntryDao
     abstract fun walletDao(): WalletDao
@@ -110,6 +110,14 @@ abstract class KashyDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE entries ADD COLUMN noteUid TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE entries ADD COLUMN noteTitle TEXT NOT NULL DEFAULT ''")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_entries_noteUid ON entries (noteUid)")
+            }
+        }
+
         private val seedOnCreate = object : Callback() {
             override fun onCreate(db: SupportSQLiteDatabase) {
                 db.execSQL(INSERT_DEFAULT_WALLET)
@@ -118,7 +126,7 @@ abstract class KashyDatabase : RoomDatabase() {
 
         fun create(context: Context, name: String = "kashy.db"): KashyDatabase =
             Room.databaseBuilder(context, KashyDatabase::class.java, name)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
                 .addCallback(seedOnCreate)
                 .build()
     }

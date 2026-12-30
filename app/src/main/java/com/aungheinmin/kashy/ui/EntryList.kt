@@ -8,10 +8,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -131,6 +133,7 @@ private fun EntryRow(
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (entry.noteTitle.isNotEmpty()) NoteName(entry.noteTitle)
         }
         Spacer(Modifier.width(8.dp))
         Text(
@@ -139,5 +142,15 @@ private fun EntryRow(
             fontWeight = FontWeight.SemiBold,
             color = if (isIn) cash.cashIn else cash.cashOut,
         )
+    }
+}
+
+@Composable
+private fun NoteName(title: String) {
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(KashyIcons.Note, contentDescription = stringResource(R.string.from_note), tint = muted, modifier = Modifier.size(12.dp))
+        Spacer(Modifier.width(4.dp))
+        Text(title, style = MaterialTheme.typography.labelSmall, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

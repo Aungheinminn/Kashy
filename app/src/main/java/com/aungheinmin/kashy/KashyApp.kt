@@ -30,7 +30,7 @@ import kotlinx.coroutines.launch
 
 class KashyApp : Application() {
     private val scope = MainScope()
-    val database: KashyDatabase by lazy { KashyDatabase.create(this) }
+    val database: KashyDatabase by lazy { KashyDatabase.create(this).also(::tellNotenest) }
     val settings: Settings by lazy { Settings(this) }
     val backups: BackupRepository by lazy { BackupRepository(database, settings) }
 
@@ -77,6 +77,20 @@ class KashyApp : Application() {
     fun onOpened() {
         updater?.checkQuietly()
         if (account.syncAccess.value == SyncAccess.APPROVED) sync.sync() else scope.launch { account.refresh() }
+    }
+
+    /** Sends what was changed from outside the app, a few seconds later. */
+    fun syncSoon() {
+        if (sync.canSync) SyncWorker.schedule(this)
+    }
+
+    /** Lets a note that shows its payments read them again, whoever changed them. */
+    private fun tellNotenest(database: KashyDatabase) {
+        scope.launch {
+            database.invalidationTracker.createFlow("entries", "wallets").collect {
+                contentResolver.notifyChange(ExpensesProvider.ENTRIES_URI, null)
+            }
+        }
     }
 
     /** Set while the activity is only being recreated, so coming back from it isn't counted as opening the app. */

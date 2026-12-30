@@ -33,3 +33,12 @@ fun amountVersions(entry: Entry, changes: List<AmountChange>): List<AmountVersio
     val current = AmountVersion(entry.amount, changes.lastOrNull()?.changedAt ?: entry.timestamp)
     return listOf(current) + older.asReversed()
 }
+
+/** Saves [edited] over [stored], the row as it is now, keeping an amount it replaces. Call it in a transaction. */
+suspend fun EntryDao.saveEdit(stored: Entry, edited: Entry, now: Long = System.currentTimeMillis()) {
+    // Saved first: a sync may have removed the row, and its history can't be kept without it.
+    upsert(edited.copy(changedAt = maxOf(now, stored.changedAt + 1)))
+    if (stored.amount != edited.amount) {
+        insertAmountChange(AmountChange(entryId = stored.id, amount = stored.amount, changedAt = now))
+    }
+}

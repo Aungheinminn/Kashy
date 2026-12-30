@@ -9,6 +9,11 @@
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         android:maxSdkVersion="28" />
 
+    <!-- Lets ExpensesProvider look up Notenest's certificate on Android 11 and up. -->
+    <queries>
+        <package android:name="com.aungheinmin.notes" />
+    </queries>
+
     <application
         android:name=".KashyApp"
         android:allowBackup="true"
@@ -31,6 +36,11 @@
         <receiver
             android:name=".data.UpdateStatusReceiver"
             android:exported="false" />
+        <!-- Open to Notenest only; it checks the caller's certificate itself, as the two apps have different keys. -->
+        <provider
+            android:name=".ExpensesProvider"
+            android:authorities="com.aungheinmin.kashy.expenses"
+            android:exported="true" />
     </application>
 
 </manifest>

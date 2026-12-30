@@ -28,6 +28,14 @@ class BackupCodecTest {
     }
 
     @Test
+    fun jsonKeepsTheNoteAnEntryIsFrom() {
+        val fromNote = backup.copy(entries = backup.entries.mapIndexed { i, e -> if (i == 0) e.copy(noteUid = "n", noteTitle = "ပုဂံခရီး") else e })
+        val text = BackupCodec.encode(fromNote, BackupFormat.JSON, zone)
+        assertEquals(listOf("n" to "ပုဂံခရီး", "" to ""), BackupCodec.decode(text, zone).first.entries.map { it.noteUid to it.noteTitle })
+        assertFalse(BackupCodec.encode(backup, BackupFormat.JSON, zone).contains("noteUid"))
+    }
+
+    @Test
     fun csvRoundTripKeepsEntriesAndWallets() {
         val text = BackupCodec.encode(backup, BackupFormat.CSV, zone)
         val (decoded, format) = BackupCodec.decode(text, zone)
