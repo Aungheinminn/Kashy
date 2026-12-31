@@ -23,6 +23,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -35,6 +37,16 @@ import com.aungheinmin.kashy.R
 import com.aungheinmin.kashy.data.CombinedTotal
 import com.aungheinmin.kashy.ui.theme.LocalCashColors
 import kotlin.math.abs
+import kotlin.math.roundToInt
+
+private val BALANCE_SIZE = 34.sp
+
+// In ems of Roboto. The line itself can't be centered on: its height comes from the Burmese font, not from the digits.
+/** How far above the baseline the middle of a digit is. */
+private const val DIGIT_MIDDLE = 0.355f
+
+/** How much higher than that the middle of an asterisk is. */
+private const val ASTERISK_RISE = 0.14f
 
 @Composable
 internal fun BalanceHeader(
@@ -75,14 +87,16 @@ internal fun BalanceHeader(
         )
         // The color alone says it is negative, which a screen reader can't tell.
         val signed = formatMoney(net, state.currency)
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row {
             AmountText(
                 full = if (hidden) HIDDEN_AMOUNT else formatMoney(abs(net), state.currency),
                 short = if (hidden) HIDDEN_AMOUNT else formatShort(abs(net), state.currency, SHORT_FROM_MILLION),
                 modifier = Modifier
                     .weight(1f, fill = false)
+                    .alignByBaseline()
+                    .graphicsLayer { translationY = if (hidden) BALANCE_SIZE.toPx() * ASTERISK_RISE else 0f }
                     .then(if (net < 0 && !hidden) Modifier.semantics { contentDescription = signed } else Modifier),
-                fontSize = 34.sp,
+                fontSize = BALANCE_SIZE,
                 fontWeight = FontWeight.Bold,
                 color = when {
                     hidden || net == 0L -> MaterialTheme.colorScheme.onSurface
@@ -90,7 +104,8 @@ internal fun BalanceHeader(
                     else -> cash.cashOut
                 },
             )
-            HideAmountsButton(hidden, onHiddenChange)
+            val digitMiddle = with(LocalDensity.current) { (BALANCE_SIZE.toPx() * DIGIT_MIDDLE).roundToInt() }
+            HideAmountsButton(hidden, onHiddenChange, Modifier.alignBy { it.measuredHeight / 2 + digitMiddle })
         }
         // With no period or type filter the net above already is the wallet balance.
         state.wallet?.takeIf { period != Period.All || state.isFiltered }?.let {
@@ -123,12 +138,12 @@ internal fun BalanceHeader(
 }
 
 @Composable
-private fun HideAmountsButton(hidden: Boolean, onHiddenChange: (Boolean) -> Unit) {
+private fun HideAmountsButton(hidden: Boolean, onHiddenChange: (Boolean) -> Unit, modifier: Modifier) {
     Icon(
         if (hidden) KashyIcons.VisibilityOff else KashyIcons.Visibility,
         contentDescription = stringResource(if (hidden) R.string.show_amounts else R.string.hide_amounts),
         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier
+        modifier = modifier
             .clip(CircleShape)
             .clickable(role = Role.Button) { onHiddenChange(!hidden) }
             .padding(8.dp)
