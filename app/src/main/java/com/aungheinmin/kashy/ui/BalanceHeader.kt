@@ -68,28 +68,30 @@ internal fun BalanceHeader(
                 ),
             )
         }
+        Text(
+            label,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        // The color alone says it is negative, which a screen reader can't tell.
+        val signed = formatMoney(net, state.currency)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                label,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            AmountText(
+                full = if (hidden) HIDDEN_AMOUNT else formatMoney(abs(net), state.currency),
+                short = if (hidden) HIDDEN_AMOUNT else formatShort(abs(net), state.currency, SHORT_FROM_MILLION),
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .then(if (net < 0 && !hidden) Modifier.semantics { contentDescription = signed } else Modifier),
+                fontSize = 34.sp,
+                fontWeight = FontWeight.Bold,
+                color = when {
+                    hidden || net == 0L -> MaterialTheme.colorScheme.onSurface
+                    net > 0 -> cash.cashIn
+                    else -> cash.cashOut
+                },
             )
             HideAmountsButton(hidden, onHiddenChange)
         }
-        // The color alone says it is negative, which a screen reader can't tell.
-        val signed = formatMoney(net, state.currency)
-        AmountText(
-            full = if (hidden) HIDDEN_AMOUNT else formatMoney(abs(net), state.currency),
-            short = if (hidden) HIDDEN_AMOUNT else formatShort(abs(net), state.currency, SHORT_FROM_MILLION),
-            modifier = if (net < 0 && !hidden) Modifier.semantics { contentDescription = signed } else Modifier,
-            fontSize = 34.sp,
-            fontWeight = FontWeight.Bold,
-            color = when {
-                hidden || net == 0L -> MaterialTheme.colorScheme.onSurface
-                net > 0 -> cash.cashIn
-                else -> cash.cashOut
-            },
-        )
         // With no period or type filter the net above already is the wallet balance.
         state.wallet?.takeIf { period != Period.All || state.isFiltered }?.let {
             AmountText(
@@ -130,7 +132,7 @@ private fun HideAmountsButton(hidden: Boolean, onHiddenChange: (Boolean) -> Unit
             .clip(CircleShape)
             .clickable(role = Role.Button) { onHiddenChange(!hidden) }
             .padding(8.dp)
-            .size(18.dp),
+            .size(22.dp),
     )
 }
 

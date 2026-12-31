@@ -1,7 +1,7 @@
 ## What's new
 
 - **Green or red balance:** the balance is green when you have money left and red when you've spent more than you have. Red replaces the minus sign.
-- **Hide your balance:** tap the eye next to **Balance** to cover the balance, the cash in and out totals and the all wallets total, and again to show them. Kashy remembers it on this phone. The entries in the list stay visible.
+- **Hide your balance:** tap the eye next to your balance to cover it, the cash in and out totals and the all wallets total, and again to show them. Kashy remembers it on this phone. The entries in the list stay visible.
 
 ## Install
 
