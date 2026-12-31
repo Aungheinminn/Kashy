@@ -25,15 +25,25 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aungheinmin.kashy.R
 import com.aungheinmin.kashy.data.CombinedTotal
 import com.aungheinmin.kashy.ui.theme.LocalCashColors
+import kotlin.math.abs
 
 @Composable
-internal fun BalanceHeader(state: HomeUiState, combined: CombinedTotal?, onOpenWallets: () -> Unit) {
+internal fun BalanceHeader(
+    state: HomeUiState,
+    combined: CombinedTotal?,
+    hidden: Boolean,
+    onHiddenChange: (Boolean) -> Unit,
+    onOpenWallets: () -> Unit,
+) {
     val cash = LocalCashColors.current
     val net = state.totalIn - state.totalOut
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -58,28 +68,38 @@ internal fun BalanceHeader(state: HomeUiState, combined: CombinedTotal?, onOpenW
                 ),
             )
         }
-        Text(
-            label,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                label,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            HideAmountsButton(hidden, onHiddenChange)
+        }
+        // The color alone says it is negative, which a screen reader can't tell.
+        val signed = formatMoney(net, state.currency)
         AmountText(
-            full = formatMoney(net, state.currency),
-            short = formatShort(net, state.currency, SHORT_FROM_MILLION),
+            full = if (hidden) HIDDEN_AMOUNT else formatMoney(abs(net), state.currency),
+            short = if (hidden) HIDDEN_AMOUNT else formatShort(abs(net), state.currency, SHORT_FROM_MILLION),
+            modifier = if (net < 0 && !hidden) Modifier.semantics { contentDescription = signed } else Modifier,
             fontSize = 34.sp,
             fontWeight = FontWeight.Bold,
-            color = if (net < 0) cash.cashOut else MaterialTheme.colorScheme.onSurface,
+            color = when {
+                hidden || net == 0L -> MaterialTheme.colorScheme.onSurface
+                net > 0 -> cash.cashIn
+                else -> cash.cashOut
+            },
         )
         // With no period or type filter the net above already is the wallet balance.
         state.wallet?.takeIf { period != Period.All || state.isFiltered }?.let {
             AmountText(
-                full = stringResource(R.string.wallet_balance, formatMoney(it.balance, it.currency)),
-                short = stringResource(R.string.wallet_balance, formatShort(it.balance, it.currency, SHORT_FROM_MILLION)),
+                full = stringResource(R.string.wallet_balance, if (hidden) HIDDEN_AMOUNT else formatMoney(it.balance, it.currency)),
+                short = stringResource(R.string.wallet_balance, if (hidden) HIDDEN_AMOUNT else formatShort(it.balance, it.currency, SHORT_FROM_MILLION)),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        combined?.let { AllWalletsLine(it, onOpenWallets) }
+        combined?.let { AllWalletsLine(it, hidden, onOpenWallets) }
     }
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
@@ -87,23 +107,40 @@ internal fun BalanceHeader(state: HomeUiState, combined: CombinedTotal?, onOpenW
     ) {
         TotalCard(
             stringResource(R.string.cash_in),
-            plusIfAny(state.totalIn) + formatMoney(state.totalIn, state.currency),
-            plusIfAny(state.totalIn) + formatShort(state.totalIn, state.currency, SHORT_FROM_MILLION),
+            if (hidden) HIDDEN_AMOUNT else plusIfAny(state.totalIn) + formatMoney(state.totalIn, state.currency),
+            if (hidden) HIDDEN_AMOUNT else plusIfAny(state.totalIn) + formatShort(state.totalIn, state.currency, SHORT_FROM_MILLION),
             cash.cashIn, Modifier.weight(1f),
         )
         TotalCard(
             stringResource(R.string.cash_out),
-            minusIfAny(state.totalOut) + formatMoney(state.totalOut, state.currency),
-            minusIfAny(state.totalOut) + formatShort(state.totalOut, state.currency, SHORT_FROM_MILLION),
+            if (hidden) HIDDEN_AMOUNT else minusIfAny(state.totalOut) + formatMoney(state.totalOut, state.currency),
+            if (hidden) HIDDEN_AMOUNT else minusIfAny(state.totalOut) + formatShort(state.totalOut, state.currency, SHORT_FROM_MILLION),
             cash.cashOut, Modifier.weight(1f),
         )
     }
 }
 
 @Composable
-private fun AllWalletsLine(total: CombinedTotal, onClick: () -> Unit) {
-    val amount = (if (total.approximate) "≈ " else "") +
-        if (LocalShortAmounts.current) formatShort(total.minor, total.currency) else formatMoney(total.minor, total.currency)
+private fun HideAmountsButton(hidden: Boolean, onHiddenChange: (Boolean) -> Unit) {
+    Icon(
+        if (hidden) KashyIcons.VisibilityOff else KashyIcons.Visibility,
+        contentDescription = stringResource(if (hidden) R.string.show_amounts else R.string.hide_amounts),
+        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier
+            .clip(CircleShape)
+            .clickable(role = Role.Button) { onHiddenChange(!hidden) }
+            .padding(8.dp)
+            .size(18.dp),
+    )
+}
+
+@Composable
+private fun AllWalletsLine(total: CombinedTotal, hidden: Boolean, onClick: () -> Unit) {
+    val amount = when {
+        hidden -> HIDDEN_AMOUNT
+        LocalShortAmounts.current -> approx(total) + formatShort(total.minor, total.currency)
+        else -> approx(total) + formatMoney(total.minor, total.currency)
+    }
     val missing = if (total.missing.isEmpty()) "" else " · " + pluralStringResource(R.plurals.not_included, total.missing.size, total.missing.size)
     Row(
         Modifier
@@ -138,6 +175,8 @@ private fun TotalCard(label: String, full: String, short: String, color: Color, 
         AmountText(full, short, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = color)
     }
 }
+
+private fun approx(total: CombinedTotal) = if (total.approximate) "≈ " else ""
 
 private fun plusIfAny(amount: Long) = if (amount == 0L) "" else "+"
 

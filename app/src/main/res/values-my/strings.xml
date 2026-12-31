@@ -38,6 +38,8 @@
     <string name="language">ဘာသာစကား</string>
     <string name="period_type">%1$s (%2$s)</string>
     <string name="balance">လက်ကျန်ငွေ</string>
+    <string name="hide_amounts">ပမာဏများ ဖျောက်ရန်</string>
+    <string name="show_amounts">ပမာဏများ ပြရန်</string>
     <string name="all_time">အားလုံး</string>
     <string name="show_all_months">လအားလုံး ပြမည်</string>
     <string name="empty_all">စာရင်းမရှိသေးပါ။

@@ -58,6 +58,9 @@ fun formatMoney(minor: Long, currency: Currency): String {
     return if (minor < 0) "−$body" else body
 }
 
+/** Stands in for an amount while amounts are hidden. The same for all, so its length says nothing about the amount. */
+const val HIDDEN_AMOUNT = "••••••"
+
 /** The amount alone, following the digit settings but without the currency, e.g. `3,000`. */
 fun formatNumber(minor: Long, currency: Currency): String = number(kotlin.math.abs(minor), currency)
 
