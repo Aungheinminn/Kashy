@@ -120,6 +120,10 @@ class HomeViewModel(
 
     val totalCurrency: StateFlow<Currency> = settings.totalCurrency
 
+    val amountsHidden: StateFlow<Boolean> = settings.amountsHidden
+
+    fun setAmountsHidden(hidden: Boolean) = settings.setAmountsHidden(hidden)
+
     fun setPeriod(period: Period) {
         val future = when (period) {
             Period.All -> false

@@ -67,6 +67,7 @@ fun HomeScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val rates by viewModel.rates.collectAsStateWithLifecycle()
     val totalCurrency by viewModel.totalCurrency.collectAsStateWithLifecycle()
+    val amountsHidden by viewModel.amountsHidden.collectAsStateWithLifecycle()
     val res = LocalContext.current.resources
     var overlay by remember { mutableStateOf<Overlay?>(null) }
     var addingEntry by rememberSaveable { mutableStateOf(false) }
@@ -146,6 +147,8 @@ fun HomeScreen(
                     BalanceHeader(
                         state = state,
                         combined = if (state.wallets.size > 1) combinedTotal(state.wallets.map { it.currency to it.balance }, rates, totalCurrency) else null,
+                        hidden = amountsHidden,
+                        onHiddenChange = viewModel::setAmountsHidden,
                         onOpenWallets = onOpenWallets,
                     )
                 }

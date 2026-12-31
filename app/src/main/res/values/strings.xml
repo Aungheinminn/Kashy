@@ -42,6 +42,8 @@ Tap + to record cash in or out.</string>
     <string name="language">Language</string>
     <string name="period_type">%1$s (%2$s)</string>
     <string name="balance">Balance</string>
+    <string name="hide_amounts">Hide amounts</string>
+    <string name="show_amounts">Show amounts</string>
     <string name="all_time">All time</string>
     <string name="show_all_months">Show all months</string>
     <string name="empty_all">No entries yet.

@@ -44,6 +44,17 @@ class SettingsSyncTest {
     }
 
     @Test
+    fun hidingAmountsIsRememberedButStaysOnThePhone() {
+        val before = Settings(context)
+        val values = before.syncedValues()
+        before.setAmountsHidden(true)
+        val after = Settings(context)
+        assertTrue(after.amountsHidden.value)
+        assertEquals(values, after.syncedValues())
+        assertEquals(0L, after.syncedVersion())
+    }
+
+    @Test
     fun settingsFromBeforeSyncCountAsChanged() {
         prefs.edit().putString("theme_mode", "DARK").commit()
         assertTrue(Settings(context).syncedVersion() > 0)

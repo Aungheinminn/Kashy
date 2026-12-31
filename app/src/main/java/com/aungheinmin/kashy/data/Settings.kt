@@ -65,6 +65,16 @@ class Settings(context: Context) : SyncedSettings {
         _syncOn.value = on
     }
 
+    private val _amountsHidden = MutableStateFlow(prefs.getBoolean(KEY_AMOUNTS_HIDDEN, false))
+
+    /** Whether the home screen's totals are covered. Stays on the phone. */
+    val amountsHidden: StateFlow<Boolean> = _amountsHidden.asStateFlow()
+
+    fun setAmountsHidden(hidden: Boolean) {
+        prefs.edit().putBoolean(KEY_AMOUNTS_HIDDEN, hidden).apply()
+        _amountsHidden.value = hidden
+    }
+
     private val _autoBackup = MutableStateFlow(enumPref(KEY_AUTO_BACKUP, AutoBackupInterval.DAILY))
 
     /** How often this phone backs up to Drive by itself while signed in. Stays on the phone. */
@@ -206,6 +216,7 @@ class Settings(context: Context) : SyncedSettings {
         private const val KEY_TOTAL_CURRENCY = "total_currency"
         private const val KEY_AUTO_BACKUP = "auto_backup"
         private const val KEY_SYNC_ON = "sync_on"
+        private const val KEY_AMOUNTS_HIDDEN = "amounts_hidden"
         private const val KEY_SYNCED_CHANGED_AT = "synced_changed_at"
         private const val KEY_SYNCED_UNKNOWN = "synced_unknown"
         private val SYNCED_PREFS = listOf(
